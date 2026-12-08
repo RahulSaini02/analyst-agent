@@ -1,5 +1,3 @@
-Deploy-Anywhere Data Analyst Agent - Project Plan.md
-
 .venv
 .env
 data/
@@ -7,3 +5,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .claude/settings.local.json
+.DS_Store
+Deploy-Anywhere Data Analyst Agent - Project Plan.md
