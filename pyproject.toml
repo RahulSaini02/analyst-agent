@@ -1,0 +1,47 @@
+[project]
+name = "analyst"
+version = "0.1.0"
+description = "Deploy-anywhere data analyst agent that onboards an unfamiliar database, checks its own SQL results, and asks or abstains when unsure."
+readme = "README.md"
+authors = [
+    { name = "RahulSaini02", email = "sainirahul0802@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.18.0",
+    "fastapi>=0.165.2",
+    "langgraph>=1.2.25",
+    "opentelemetry-api>=1.46.1",
+    "opentelemetry-exporter-otlp-proto-http>=1.46.1",
+    "opentelemetry-sdk>=1.46.1",
+    "pandas>=3.1.2",
+    "psycopg[binary]>=3.3.9",
+    "sqlalchemy>=2.1.10",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+analyst = "analyst:main"
+
+[build-system]
+requires = ["uv_build>=0.13.11,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "analyst"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
