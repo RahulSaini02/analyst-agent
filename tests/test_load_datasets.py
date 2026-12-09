@@ -4,18 +4,17 @@ from __future__ import annotations
 
 import json
 import os
-import re
+
+# import the module under test
+import sys
 import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
-# import the module under test
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import load_datasets as ld
-
 
 # ---------------------------------------------------------------------------
 # OWNER_LINE_RE regex

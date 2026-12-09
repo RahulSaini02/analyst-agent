@@ -18,7 +18,8 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "sqlalchemy>=2.1.10",
     "streamlit>=1.68.0",
-    "datasets>=5.2.0"
+    "datasets>=5.2.0",
+    "sqlglot>=30.39.0",
 ]
 
 [project.scripts]
@@ -40,9 +41,13 @@ dev = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = ["E501"]  # notebooks hold long SQL strings

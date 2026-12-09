@@ -1,0 +1,24 @@
+{
+  "generated": "2026-12-08",
+  "rounds": 10,
+  "unstable": [
+    {
+      "question_id": 1135,
+      "db_id": "european_football_2",
+      "ordered": true,
+      "reason": "gold result differs between runs of the same SQL"
+    },
+    {
+      "question_id": 694,
+      "db_id": "codebase_community",
+      "ordered": true,
+      "reason": "gold result differs between runs of the same SQL"
+    },
+    {
+      "question_id": 484,
+      "db_id": "card_games",
+      "ordered": true,
+      "reason": "gold result differs between runs of the same SQL"
+    }
+  ]
+}

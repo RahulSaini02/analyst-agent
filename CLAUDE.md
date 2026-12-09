@@ -10,6 +10,15 @@ A data analyst agent that onboards an unfamiliar database, checks its own SQL re
 
 The full plan and task list (T1 to T21, each with a done-when check) is in `Deploy-Anywhere Data Analyst Agent - Project Plan.md`. It is git-ignored, so it exists only locally. Work through tasks in order, one at a time; a phase that misses its exit gate blocks the next.
 
+## Working mode (learning)
+
+The owner is learning through this project. For each task or sub-task:
+
+- Explain first, in simple terms: what it is, why it exists, and what "done" looks like. Give details and a code sketch if useful.
+- **Do not write or edit project code until the owner says so** (for example "write it" or "go ahead"). Asking for details or an explanation is not permission to implement.
+- When asked to implement, say what each part does as you go, and note any non-obvious choice.
+- Flag where a choice deviates from the plan or from standard BIRD practice, so the owner can decide.
+
 ## Commands
 
 Python 3.12, managed with uv.

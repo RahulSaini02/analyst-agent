@@ -1,0 +1,18 @@
+{
+  "seed": 20261208,
+  "tuning": [
+    "card_games",
+    "debit_card_specializing",
+    "european_football_2",
+    "financial",
+    "formula_1",
+    "student_club",
+    "thrombosis_prediction",
+    "toxicology"
+  ],
+  "held_out": [
+    "california_schools",
+    "codebase_community",
+    "superhero"
+  ]
+}
