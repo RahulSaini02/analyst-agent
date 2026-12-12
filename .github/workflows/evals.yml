@@ -1,0 +1,12 @@
+name: Evals
+
+# Disabled for now: runs only when started by hand from the Actions tab.
+# Real eval jobs need the BIRD data and an API key, so they are not wired yet.
+on:
+  workflow_dispatch:
+
+jobs:
+  placeholder:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Evals not set up yet"
