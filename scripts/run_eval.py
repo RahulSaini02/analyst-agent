@@ -5,9 +5,11 @@ Usage:
     uv run python -m scripts.run_eval --fresh         # delete the output file first
     uv run python -m scripts.run_eval --out some/path.jsonl
     uv run python -m scripts.run_eval --condition baseline_a   # all questions, one model call each
+    uv run python -m scripts.run_eval --condition baseline_b   # same, with the evidence hint
 
 Each record is appended as soon as it is scored, so an interrupted run resumes where it
-stopped (rerun the same command). Baseline A records go to evals/reports/baseline_a.jsonl.
+stopped (rerun the same command). Records go to evals/reports/<condition>_<prompt number>.jsonl,
+for example baseline_b_v2.jsonl.
 
 This script prints overall counts and the ids of mismatches. It does not print per-split
 accuracy: tuning and held-out numbers are reported separately by the report script (T4.5),
@@ -21,6 +23,8 @@ import sys
 from pathlib import Path
 
 from analyst.connectors.sql_runner import connect_readonly, run_sql
+from analyst.llm.baseline import CONDITIONS, make_single_call_predictor
+from analyst.llm.client import AnthropicClient
 from evals.runners.harness import gold_predictor, run_eval
 from evals.runners.loader import load_questions, load_unstable_ids
 from evals.runners.records import read_records
@@ -29,30 +33,29 @@ from evals.runners.split import load_split
 ROOT = Path(__file__).parents[1]
 REPORTS = ROOT / "evals/reports"
 TIMEOUT_MS = 60_000
-MODEL = "claude-sonnet-5-5"
-MAX_TOKENS = 2000
+DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_MAX_TOKENS = 2000
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score predictions against BIRD Mini-Dev gold.")
-    parser.add_argument("--condition", choices=["gold", "baseline_a"], default="gold")
+    parser.add_argument("--condition", choices=["gold", *sorted(CONDITIONS)], default="gold")
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     parser.add_argument("--out", type=Path, default=None, help="default: reports/<name>.jsonl")
     parser.add_argument("--fresh", action="store_true", help="delete the output file first")
     args = parser.parse_args()
     if args.out is None:
-        name = "gold_selfcheck" if args.condition == "gold" else args.condition
+        name = "gold_selfcheck" if args.condition == "gold" else CONDITIONS[args.condition].run_name
         args.out = REPORTS / f"{name}.jsonl"
 
     if args.fresh and args.out.exists():
         args.out.unlink()
 
     conn = connect_readonly()
-    if args.condition == "baseline_a":
-        from analyst.llm.baseline import make_baseline_a_predictor
-        from analyst.llm.client import AnthropicClient
-
-        client = AnthropicClient(model=MODEL, max_tokens=MAX_TOKENS)
-        predictor = make_baseline_a_predictor(client, conn)
+    if args.condition in CONDITIONS:
+        client = AnthropicClient(model=args.model, max_tokens=args.max_tokens)
+        predictor = make_single_call_predictor(client, conn, CONDITIONS[args.condition])
     else:
         predictor = gold_predictor
 

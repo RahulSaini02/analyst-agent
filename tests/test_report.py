@@ -3,8 +3,11 @@ import pytest
 from evals.runners.records import EvalRecord
 from evals.runners.report import (
     Prices,
+    build_comparison,
     build_report,
     group_stats,
+    mcnemar_exact_p,
+    paired_stats,
     percentile,
     split_records,
     wilson_interval,
@@ -65,3 +68,48 @@ def test_report_separates_splits_and_hides_heldout_details():
     assert "| tuning | 2 |" in text and "| held-out | 1 |" in text
     assert "SECRET_HELDOUT_SQL" not in text and "boom" not in text
     assert "n/a" in text
+
+
+# ---- paired comparison (T5.3) ----
+
+
+def test_mcnemar_exact_p_known_values():
+    assert mcnemar_exact_p(0, 0) == 1.0
+    assert mcnemar_exact_p(5, 5) == 1.0
+    assert mcnemar_exact_p(0, 10) == pytest.approx(2 / 1024)
+
+
+def test_paired_stats_counts_and_ignores_unpaired():
+    a = [
+        rec(1, "t", True),
+        rec(2, "t", True),
+        rec(3, "t", False),
+        rec(4, "t", False),
+        rec(9, "t", True),
+    ]
+    b = [rec(1, "t", True), rec(2, "t", False), rec(3, "t", True), rec(4, "t", False)]
+    p = paired_stats(a, b)
+    assert (p.n, p.both, p.only_a, p.only_b, p.neither) == (4, 1, 1, 1, 1)
+    assert p.diff == 0.0
+
+
+def test_paired_diff_and_ci_when_b_clearly_better():
+    a = [rec(i, "t", False) for i in range(40)]
+    b = [rec(i, "t", i < 30) for i in range(40)]
+    p = paired_stats(a, b)
+    assert p.diff == pytest.approx(0.75)
+    lo, hi = p.diff_ci
+    assert lo < 0.75 < hi
+    assert lo > 0
+    assert p.p_value < 0.001
+
+
+def test_comparison_report_has_splits_and_hides_heldout_details():
+    split = Split(seed=1, tuning=("t",), held_out=("h",))
+    a = [rec(1, "t", False), rec(2, "t", True), rec(3, "h", False), rec(4, "h", True)]
+    b = [rec(1, "t", True), rec(2, "t", True), rec(3, "h", True), rec(4, "h", True)]
+    text = build_comparison(a, b, split, a_name="run_a", b_name="run_b", prices=Prices(2, 10))
+    assert "# Comparison: run_a vs run_b" in text
+    assert "| tuning | 2 |" in text and "| held-out | 2 |" in text and "| all | 4 |" in text
+    assert "SECRET_HELDOUT_SQL" not in text
+    assert "$" in text  # cost shown when prices are given

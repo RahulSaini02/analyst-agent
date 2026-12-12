@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from analyst.connectors.sql_runner import RunResult
-from analyst.llm.baseline import Prediction
+from analyst.llm.types import Prediction
 from evals.runners.loader import Question
 from evals.runners.records import append_record, make_record, read_records
 

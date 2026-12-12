@@ -181,3 +181,172 @@ def build_report(
         "",
     ]
     return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# Paired comparison of two conditions (T5.3)
+# ---------------------------------------------------------------------------
+
+
+def mcnemar_exact_p(only_a: int, only_b: int) -> float:
+    """Two-sided exact McNemar p-value from the discordant counts. 1.0 when both are zero."""
+    n = only_a + only_b
+    if n == 0:
+        return 1.0
+    k = min(only_a, only_b)
+    tail = sum(math.comb(n, i) for i in range(k + 1)) / 2**n
+    return min(1.0, 2 * tail)
+
+
+@dataclass(frozen=True)
+class PairedStats:
+    n: int
+    both: int
+    only_a: int
+    only_b: int
+    neither: int
+
+    @property
+    def acc_a(self) -> float:
+        return (self.both + self.only_a) / self.n if self.n else 0.0
+
+    @property
+    def acc_b(self) -> float:
+        return (self.both + self.only_b) / self.n if self.n else 0.0
+
+    @property
+    def diff(self) -> float:
+        return self.acc_b - self.acc_a
+
+    @property
+    def diff_ci(self) -> tuple[float, float]:
+        """Approximate 95% interval for B minus A, using the paired (discordant) variance."""
+        if not self.n:
+            return (0.0, 0.0)
+        d = self.only_b - self.only_a
+        var = max(0.0, (self.only_a + self.only_b) - d**2 / self.n)
+        half = Z95 * math.sqrt(var) / self.n
+        return (self.diff - half, self.diff + half)
+
+    @property
+    def p_value(self) -> float:
+        return mcnemar_exact_p(self.only_a, self.only_b)
+
+
+def paired_stats(a: list[EvalRecord], b: list[EvalRecord]) -> PairedStats:
+    """Pair records by question id. Questions missing from either side are ignored."""
+    b_by_id = {r.question_id: r for r in b}
+    both = only_a = only_b = neither = 0
+    for ra in a:
+        rb = b_by_id.get(ra.question_id)
+        if rb is None:
+            continue
+        if ra.match and rb.match:
+            both += 1
+        elif ra.match:
+            only_a += 1
+        elif rb.match:
+            only_b += 1
+        else:
+            neither += 1
+    return PairedStats(both + only_a + only_b + neither, both, only_a, only_b, neither)
+
+
+def _pval(p: float) -> str:
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
+
+
+def _pp(x: float) -> str:
+    return f"{x * 100:+.1f}"
+
+
+def _paired_row(label: str, p: PairedStats) -> str:
+    lo, hi = p.diff_ci
+    return (
+        f"| {label} | {p.n} | {_pct(p.acc_a)} | {_pct(p.acc_b)} | "
+        f"{_pp(p.diff)} ({_pp(lo)} to {_pp(hi)}) | {p.only_b} / {p.only_a} | {_pval(p.p_value)} |"
+    )
+
+
+def build_comparison(
+    a_records: list[EvalRecord],
+    b_records: list[EvalRecord],
+    split: Split,
+    *,
+    a_name: str,
+    b_name: str,
+    prices: Prices | None = None,
+) -> str:
+    """Render a paired A-versus-B report. Held-out rows are aggregates only."""
+    a_tune, a_held = split_records(a_records, split)
+    b_tune, b_held = split_records(b_records, split)
+    levels = ["simple", "moderate", "challenging"]
+    header = (
+        f"| group | n | {a_name} | {b_name} | B minus A, points (95% CI) "
+        "| only B right / only A right | McNemar p |"
+    )
+    sep = "|---|---|---|---|---|---|---|"
+
+    def by_level(a_part: list[EvalRecord], b_part: list[EvalRecord]) -> list[str]:
+        rows = []
+        for lv in levels:
+            pa = [r for r in a_part if r.difficulty == lv]
+            pb = [r for r in b_part if r.difficulty == lv]
+            rows.append(_paired_row(lv, paired_stats(pa, pb)))
+        return rows
+
+    def models_of(records: list[EvalRecord]) -> str:
+        return ", ".join(sorted({r.model for r in records if r.model})) or "none"
+
+    def prompts_of(records: list[EvalRecord]) -> str:
+        return ", ".join(sorted({r.prompt_version for r in records if r.prompt_version})) or "none"
+
+    cost_lines = []
+    for name, recs in ((a_name, a_records), (b_name, b_records)):
+        s = group_stats(recs)
+        cost = s.cost(prices)
+        cost_lines.append(
+            f"| {name} | {s.input_tokens:,} / {s.output_tokens:,} | "
+            f"{f'${cost:.2f}' if cost is not None else 'n/a'} | "
+            f"{s.latency_mean:.1f} / {s.latency_p50:.1f} / {s.latency_p95:.1f} |"
+        )
+
+    out = [
+        f"# Comparison: {a_name} vs {b_name}",
+        "",
+        f"- {a_name}: model {models_of(a_records)}, prompt {prompts_of(a_records)}",
+        f"- {b_name}: model {models_of(b_records)}, prompt {prompts_of(b_records)}",
+        "- Questions are paired by id; only questions scored in both runs are counted.",
+        "- The interval is an approximate 95% interval for the paired difference.",
+        "- McNemar p is the exact two-sided test on the questions where the runs disagree.",
+        "",
+        "## Summary",
+        "",
+        header,
+        sep,
+        _paired_row("tuning", paired_stats(a_tune, b_tune)),
+        _paired_row("held-out", paired_stats(a_held, b_held)),
+        _paired_row("all", paired_stats(a_records, b_records)),
+        "",
+        "## Tuning: by difficulty",
+        "",
+        header,
+        sep,
+        *by_level(a_tune, b_tune),
+        "",
+        "## Held-out: by difficulty",
+        "",
+        header,
+        sep,
+        *by_level(a_held, b_held),
+        "",
+        "## Cost and latency",
+        "",
+        "| condition | tokens (in / out) | cost | latency s (mean / p50 / p95) |",
+        "|---|---|---|---|",
+        *cost_lines,
+        "",
+        "Held-out failures are not listed. They stay unread until the final run (T19).",
+        "",
+    ]
+    return "\n".join(out)
