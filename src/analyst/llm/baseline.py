@@ -5,7 +5,7 @@ from pathlib import Path
 from analyst.catalog.schema_text import schema_text
 
 BASELINE_PROMPT_DIR = Path(__file__).parent.parent / "prompts"
-PROMPT_VERSION = "baseline_a_v1"
+PROMPT_VERSION = "baseline_a_v2"
 
 
 @dataclass(frozen=True)
