@@ -11,17 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from analyst.connectors.sql_runner import RunResult
+from analyst.llm.baseline import Prediction
 from evals.runners.loader import Question
 from evals.runners.records import append_record, make_record, read_records
-
-
-@dataclass(frozen=True)
-class Prediction:
-    sql: str
-    model_latency_s: float = 0.0
-    input_tokens: int = 0
-    output_tokens: int = 0
-
 
 Predictor = Callable[[Question], Prediction]
 SqlRunner = Callable[[str], RunResult]
@@ -83,6 +75,8 @@ def run_eval(
             model_latency_s=prediction.model_latency_s,
             input_tokens=prediction.input_tokens,
             output_tokens=prediction.output_tokens,
+            prompt_version=prediction.prompt_version,
+            model=prediction.model,
         )
         append_record(out_path, record)
 

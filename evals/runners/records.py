@@ -28,6 +28,9 @@ class EvalRecord:
     latency_s: float  # model call plus SQL run, in seconds
     input_tokens: int  # 0 when no model was called (for example gold-as-prediction)
     output_tokens: int
+    # Defaults keep older JSONL files readable. "" means no prompt or model was involved.
+    prompt_version: str = ""
+    model: str = ""
 
 
 def make_record(
@@ -39,6 +42,8 @@ def make_record(
     model_latency_s: float = 0.0,
     input_tokens: int = 0,
     output_tokens: int = 0,
+    prompt_version: str = "",
+    model: str = "",
 ) -> EvalRecord:
     """Score one prediction against the gold rows and package the outcome."""
     match = compare_results(
@@ -57,6 +62,8 @@ def make_record(
         latency_s=model_latency_s + pred_result.latency_s,
         input_tokens=input_tokens,
         output_tokens=output_tokens,
+        prompt_version=prompt_version,
+        model=model,
     )
 
 

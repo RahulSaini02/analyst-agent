@@ -4,8 +4,10 @@ Usage:
     uv run python -m scripts.run_eval                 # gold-as-predictions self-check (T3.6)
     uv run python -m scripts.run_eval --fresh         # delete the output file first
     uv run python -m scripts.run_eval --out some/path.jsonl
+    uv run python -m scripts.run_eval --condition baseline_a   # all questions, one model call each
 
-Only the gold predictor exists so far. Model-based predictors arrive in T4.
+Each record is appended as soon as it is scored, so an interrupted run resumes where it
+stopped (rerun the same command). Baseline A records go to evals/reports/baseline_a.jsonl.
 
 This script prints overall counts and the ids of mismatches. It does not print per-split
 accuracy: tuning and held-out numbers are reported separately by the report script (T4.5),
@@ -22,24 +24,41 @@ from analyst.connectors.sql_runner import connect_readonly, run_sql
 from evals.runners.harness import gold_predictor, run_eval
 from evals.runners.loader import load_questions, load_unstable_ids
 from evals.runners.records import read_records
+from evals.runners.split import load_split
 
-DEFAULT_OUT = Path(__file__).parents[1] / "evals/reports/gold_selfcheck.jsonl"
+ROOT = Path(__file__).parents[1]
+REPORTS = ROOT / "evals/reports"
 TIMEOUT_MS = 60_000
+MODEL = "claude-sonnet-5-5"
+MAX_TOKENS = 2000
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score predictions against BIRD Mini-Dev gold.")
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--condition", choices=["gold", "baseline_a"], default="gold")
+    parser.add_argument("--out", type=Path, default=None, help="default: reports/<name>.jsonl")
     parser.add_argument("--fresh", action="store_true", help="delete the output file first")
     args = parser.parse_args()
+    if args.out is None:
+        name = "gold_selfcheck" if args.condition == "gold" else args.condition
+        args.out = REPORTS / f"{name}.jsonl"
 
     if args.fresh and args.out.exists():
         args.out.unlink()
 
     conn = connect_readonly()
+    if args.condition == "baseline_a":
+        from analyst.llm.baseline import make_baseline_a_predictor
+        from analyst.llm.client import AnthropicClient
+
+        client = AnthropicClient(model=MODEL, max_tokens=MAX_TOKENS)
+        predictor = make_baseline_a_predictor(client, conn)
+    else:
+        predictor = gold_predictor
+
     summary = run_eval(
         load_questions(),
-        gold_predictor,
+        predictor,
         lambda sql: run_sql(conn, sql, timeout_ms=TIMEOUT_MS),
         args.out,
         excluded_ids=load_unstable_ids(),
@@ -49,8 +68,10 @@ def main() -> None:
     print(f"excluded (unstable gold) {summary.excluded}, resumed from file {summary.resumed}")
     print(f"records: {args.out}")
 
-    misses = [r.question_id for r in read_records(args.out) if not r.match]
-    if misses:
+    # Held-out ids are never listed: their failures stay unread until the final run (T19).
+    tuning = set(load_split().tuning)
+    misses = [r.question_id for r in read_records(args.out) if not r.match and r.db_id in tuning]
+    if args.condition == "gold" and misses:
         print(f"mismatches: {misses}")
         sys.exit(1)
 
