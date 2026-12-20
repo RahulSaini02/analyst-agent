@@ -1,0 +1,51 @@
+question_id,label,model_at_fault,reason
+94,gold_suspect,no,"Gold picks an arbitrary account in the district, not the oldest female's account"
+95,gold_suspect,no,Gold ignores the highest-salary condition
+145,ambiguous_question,unclear,Average over card withdrawals (predicted) or all 1998 transactions (gold); gold also repeats rows
+159,extra_columns,yes,SELECT t.* where only the transaction id was needed
+186,gold_suspect,no,Gold join keeps only clients whose account is in their home district
+218,gold_suspect,no,"Gold counts molecules with any non-fluorine atom, not molecules without fluorine"
+231,extra_columns,yes,Also returns the carcinogenic label (the question asks for it; gold omits it)
+263,gold_suspect,no,Gold join repeats each atom once per single bond
+281,ambiguous_question,unclear,Predicted returns counts per element using substr from the evidence; gold returns distinct elements with length 7
+344,extra_columns,yes,"Returns name, uuid, setcode and rarity besides id"
+402,extra_columns,yes,Returns every card id with the percentage; gold returns the percentage only
+416,gold_suspect,no,"Gold counts translation rows, not cards"
+465,bad_join,yes,Joined foreign_data instead of set_translations on setCode
+483,wrong_column,yes,Selected rulings.text instead of foreign_data.text
+522,bad_aggregation,yes,"No DISTINCT, so each printing repeats"
+530,value_format,unclear,NULL for not banned where gold writes 'NO'; the question does not specify
+865,extra_columns,yes,Returns driverid and dob besides the name
+866,extra_columns,yes,Returns driverid besides name and url
+877,extra_columns,yes,Returns driverid and dob besides the name
+879,gold_suspect,no,Gold sorts fastestLapSpeed as text
+906,gold_suspect,no,Gold takes cumulative standings points and an arbitrary 2007 race
+931,value_format,unclear,Cast speed to float; gold returns the stored text
+937,wrong_column,unclear,"Used positionorder, gold uses rank (rank looks like fastest-lap rank)"
+950,bad_join,yes,Joined constructorresults instead of constructorstandings
+967,extra_columns,yes,Lists driver codes with the count; gold returns the count only
+972,gold_suspect,no,Gold repeats one driver row per result
+989,extra_columns,yes,Returns driver name besides the time
+1040,tie_order,no,Players with equal averages come out in a different order
+1094,gold_suspect,no,Gold sums ratings over all dated records
+1145,tie_order,no,Four leagues tie at 380 games
+1152,ambiguous_question,unclear,"Question asks outpatient:inpatient, evidence formula is the inverse"
+1166,wrong_column,yes,Took diagnosis from examination instead of patient
+1168,ambiguous_question,unclear,Gold adds birthday and LIMIT 1; predicted returns every lab date
+1209,extra_columns,yes,Returns birthday besides diagnosis; row dedup also differs
+1242,gold_suspect,no,Gold computes age at exam date; the evidence says current date
+1251,gold_suspect,no,Gold requires an examination row the question does not ask for
+1252,gold_suspect,no,"Gold counts joined rows, not patients"
+1256,gold_suspect,no,"Gold counts lab rows, not patients"
+1267,dirty_value,yes,Filtered '-' and '+-' but data stores 'negative' and '0'
+1275,dirty_value,yes,Filtered '-' and '+-' but data stores 'negative' and '0'
+1387,gold_suspect,no,Gold returns duplicate names
+1399,gold_suspect,no,"Gold returns one row per event attended, mostly NULL"
+1405,extra_columns,yes,Adds a total column and changes column order
+1411,gold_suspect,no,Gold returns duplicate descriptions
+1435,bad_aggregation,yes,"No DISTINCT, so an event name repeats"
+1480,value_format,yes,Returns YYYYMM plus total; the question asks for the month
+1490,gold_suspect,no,Gold counts monthly rows; the evidence says count customers
+1529,wrong_column,yes,Summed yearmonth.consumption instead of transactions_1k.price for money spent
+1531,runtime_error,yes,Divide by zero (no NULLIF); ranking also differs from gold
+1533,extra_columns,yes,Returns customerid besides consumption; gold also repeats a row
