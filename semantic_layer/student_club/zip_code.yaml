@@ -3,13 +3,14 @@ table: zip_code
 description: Reference table of US ZIP codes, one row per ZIP code, with the postal type, city, county
   and state it belongs to. It can be joined to member.zip to find where members live.
 confidence: high
+source: human_approved
 columns:
   zip_code:
     description: The US ZIP code, unique per row; the primary key and the join key to member.zip.
     notes: Stored as a bigint, so leading zeros are lost (e.g. 1970 is ZIP 01970). Left-pad to 5 digits
       (LPAD(zip_code::text, 5, '0')) for display, and check the type of member.zip before joining.
     confidence: high
-    source: llm_draft
+    source: human_approved
   type:
     description: 'Kind of ZIP code: a standard delivery area, a PO Box-only ZIP, or a unique ZIP assigned
       to a single organization.'
@@ -18,46 +19,45 @@ columns:
       PO Box: ZIP code covering only post office boxes
       Unique: ZIP code assigned to a single organization or high-volume mail recipient
     confidence: high
-    source: llm_draft
+    source: human_approved
   city:
     description: Name of the city or post office name associated with the ZIP code.
     notes: Many city names repeat across states (e.g. Springfield, Washington); filter on state as well
       when matching a city.
     confidence: high
-    source: llm_draft
+    source: human_approved
   county:
     description: Name of the county the ZIP code falls in.
     notes: Has some NULLs (about 0.2%) and inconsistent casing across 35 name groups; use LOWER() or UPPER()
       when grouping or matching. County names repeat across states, and values are not always suffixed
       with 'County' (e.g. 'District of Columbia').
     confidence: medium
-    source: llm_draft
+    source: human_approved
   state:
     description: Full name of the US state (or territory/district) for the ZIP code.
     notes: 52 distinct values, so it includes more than the 50 states (likely DC and territories such
       as Puerto Rico).
     confidence: high
-    source: llm_draft
+    source: human_approved
   short_state:
     description: Two-letter postal abbreviation of the state, matching the state column.
     confidence: high
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: zip_codes_per_state
   description: Number of ZIP codes in each state.
   sql: SELECT state, short_state, COUNT(*) AS zip_count FROM zip_code GROUP BY state, short_state ORDER
     BY zip_count DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: zip_code_type_breakdown
   description: Number of ZIP codes by type (Standard, PO Box, Unique).
   sql: SELECT type, COUNT(*) AS zip_count FROM zip_code GROUP BY type ORDER BY zip_count DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: members_per_state
   description: Number of club members living in each state, via member.zip.
   sql: SELECT z.state, COUNT(*) AS member_count FROM member m JOIN zip_code z ON z.zip_code = m.zip GROUP
     BY z.state ORDER BY member_count DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

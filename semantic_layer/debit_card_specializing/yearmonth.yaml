@@ -3,19 +3,20 @@ table: yearmonth
 description: 'Monthly consumption per customer: one row per customer per calendar month, giving the total
   amount the customer consumed in that month. Covers about 21 months (2012-2013).'
 confidence: medium
+source: human_approved
 columns:
   customerid:
     description: Identifier of the customer; matches customers.customerid. A customer appears once per
       month (up to 20 rows in the profile's top values).
     confidence: high
-    source: llm_draft
+    source: human_approved
   date:
     description: Year and month of the consumption period, in YYYYMM format (e.g. 201305 = May 2013).
     notes: Stored as text, not a date. Compare it as a string or cast it, e.g. to_date(date, 'YYYYMM')
       or date::int. It has no day component, so it cannot be joined directly to transactions_1k.date without
       truncating that date to the month.
     confidence: high
-    source: llm_draft
+    source: human_approved
   consumption:
     description: Total consumption of the customer in that month (a monetary or volume amount, summed
       over their purchases).
@@ -34,16 +35,15 @@ metrics:
   description: Total consumption across all customers for each month.
   sql: SELECT date, SUM(consumption) AS total_consumption FROM yearmonth GROUP BY date ORDER BY date
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: average_monthly_consumption_per_customer
   description: Average monthly consumption for each customer over the months in which they have data.
   sql: SELECT customerid, AVG(consumption) AS avg_monthly_consumption FROM yearmonth GROUP BY customerid
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: active_customers_per_month
   description: Number of distinct customers with a consumption record in each month.
   sql: SELECT date, COUNT(DISTINCT customerid) AS active_customers FROM yearmonth GROUP BY date ORDER
     BY date
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

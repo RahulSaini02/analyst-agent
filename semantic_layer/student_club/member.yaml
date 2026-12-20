@@ -4,25 +4,26 @@ description: One row per student club member (33 members), with contact details,
   home zip code and a link to the member's major. member_id is the key that attendance, expense and income
   reference.
 confidence: high
+source: human_approved
 columns:
   member_id:
     description: Unique identifier of the member (primary key), an opaque 'rec...' string.
     confidence: high
-    source: llm_draft
+    source: human_approved
   first_name:
     description: Member's given name.
     confidence: high
-    source: llm_draft
+    source: human_approved
   last_name:
     description: Member's family name.
     confidence: high
-    source: llm_draft
+    source: human_approved
   email:
     description: Member's university email address.
     notes: All addresses are lowercase and may contain apostrophes (e.g. o'gallagher), which need escaping
       in SQL string literals.
     confidence: high
-    source: llm_draft
+    source: human_approved
   position:
     description: The member's role in the club.
     values:
@@ -35,7 +36,7 @@ columns:
     notes: Officer roles (President, Vice President, Secretary, Treasurer) each appear once; filter position
       = 'Member' to get only regular members.
     confidence: high
-    source: llm_draft
+    source: human_approved
   t_shirt_size:
     description: T-shirt size of the member.
     values:
@@ -45,25 +46,25 @@ columns:
       X-Large: Extra large
     notes: Stored as text labels, not as codes such as S/M/L; sort order is not alphabetical by size.
     confidence: high
-    source: llm_draft
+    source: human_approved
   phone:
     description: Member's phone number.
     notes: Text in the format NNN-555-NNNN; the 555 exchange suggests these are placeholder numbers.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   zip:
     description: Member's home zip code, linking to zip_code.zip_code.
     notes: Stored as bigint, so leading zeros are lost (e.g. 1020 and 7002 are really 01020 and 07002).
       Cast and left-pad to 5 digits (LPAD(zip::text, 5, '0')) before joining to zip_code if that column
       is text or zero-padded.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   link_to_major:
     description: Identifier of the member's major, referring to major.major_id.
     notes: About 3% of members have NULL here (no major recorded), so use a LEFT JOIN to major to keep
       them.
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: zip
   references: zip_code.zip_code
@@ -78,17 +79,16 @@ metrics:
   description: Number of members in each club role.
   sql: SELECT position, COUNT(*) AS member_count FROM member GROUP BY position ORDER BY member_count DESC;
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: t_shirt_size_distribution
   description: Number of members per t-shirt size, useful for ordering club shirts.
   sql: SELECT t_shirt_size, COUNT(*) AS member_count FROM member GROUP BY t_shirt_size ORDER BY member_count
     DESC;
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: members_per_major
   description: Number of members per major, including members with no major recorded.
   sql: SELECT mj.major_name, COUNT(*) AS member_count FROM member m LEFT JOIN major mj ON mj.major_id
     = m.link_to_major GROUP BY mj.major_name ORDER BY member_count DESC;
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

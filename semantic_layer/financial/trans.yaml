@@ -4,21 +4,22 @@ description: Bank account transactions (about 1.06M rows, 1993-1998) for 4,500 a
   credit, debit or cash withdrawal with its amount, the resulting account balance, and optional details
   about the transaction's purpose and counterparty. Column values are stored as Czech codes.
 confidence: high
+source: human_approved
 columns:
   trans_id:
     description: Unique identifier of the transaction (primary key).
     confidence: high
-    source: llm_draft
+    source: human_approved
   account_id:
     description: Identifier of the account the transaction belongs to; joins to account.account_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
   date:
     description: Date the transaction was posted.
     notes: Stored as a true date type. Many rows fall on month-end dates, likely from interest and fee
       postings.
     confidence: high
-    source: llm_draft
+    source: human_approved
   type:
     description: 'Direction of the transaction: credit, debit or withdrawal.'
     values:
@@ -28,7 +29,7 @@ columns:
     notes: 'Check how ''amount'' is signed or used before summing: it appears to be stored as a positive
       number for both credits and debits, so filter or sign by ''type''.'
     confidence: medium
-    source: llm_draft
+    source: human_approved
   operation:
     description: Mode of the transaction (cash, bank transfer, card).
     values:
@@ -40,19 +41,19 @@ columns:
     notes: About 17% NULL, mostly rows that are interest, fees or similar postings with no operation.
       Note that 'VYBER' appears in both 'type' and 'operation' with slightly different counts.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   amount:
     description: Transaction amount in currency units.
     notes: Stored as bigint (whole units). The value 15 is extremely common (144k rows), likely a fixed
       fee or charge.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   balance:
     description: Account balance after the transaction.
     notes: Stored as bigint (whole units). Useful for the most recent balance per account via the latest
       date/trans_id.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   k_symbol:
     description: Characterization of the transaction's purpose (constant symbol).
     values:
@@ -66,19 +67,19 @@ columns:
     notes: Contains NULLs (about 46%) and also a blank placeholder ' ' (a single space, 53k rows); both
       mean no symbol. Treat them together, e.g. NULLIF(TRIM(k_symbol), '').
     confidence: medium
-    source: llm_draft
+    source: human_approved
   bank:
     description: Two-letter code of the partner bank for transfers.
     notes: About 74% NULL; only populated for transfers involving another bank. The codes are anonymized
       (e.g. AB, QR, ST), with 13 distinct values.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   account:
     description: Account number of the transfer's counterparty at the partner bank.
     notes: About 72% NULL. The value 0 (about 22k rows) appears to be a placeholder for an unknown counterparty
       rather than a real account number, so exclude it when analyzing counterparties.
     confidence: medium
-    source: llm_draft
+    source: human_approved
 joins:
 - column: account_id
   references: account.account_id
@@ -90,17 +91,16 @@ metrics:
   sql: SELECT date_trunc('month', date) AS month, SUM(CASE WHEN type = 'PRIJEM' THEN amount ELSE -amount
     END) AS net_flow FROM trans GROUP BY 1 ORDER BY 1
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: transactions_by_type
   description: Number of transactions and total amount by transaction type.
   sql: SELECT type, COUNT(*) AS n_transactions, SUM(amount) AS total_amount FROM trans GROUP BY type ORDER
     BY n_transactions DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: latest_balance_per_account
   description: Most recent recorded balance for each account.
   sql: SELECT DISTINCT ON (account_id) account_id, date, balance FROM trans ORDER BY account_id, date
     DESC, trans_id DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

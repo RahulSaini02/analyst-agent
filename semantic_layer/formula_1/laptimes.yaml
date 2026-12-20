@@ -4,38 +4,39 @@ description: One row per driver per lap per race, recording the lap time and the
   at the end of that lap. Covers Formula 1 races with lap-by-lap timing data (about 400k laps across 367
   races).
 confidence: high
+source: human_approved
 columns:
   raceid:
     description: Identifier of the race the lap belongs to; joins to races.raceid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   driverid:
     description: Identifier of the driver who completed the lap; joins to drivers.driverid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   lap:
     description: Lap number within the race, starting at 1.
     notes: Together with raceid and driverid this identifies a single row.
     confidence: high
-    source: llm_draft
+    source: human_approved
   position:
     description: The driver's race position (1 = leading) at the end of this lap.
     notes: This is the running position on that lap, not the final classification; use results for final
       positions.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   time:
     description: Lap time formatted as text, minutes:seconds.milliseconds (e.g. 1:23.794).
     notes: Stored as text in M:SS.mmm format; use the milliseconds column for sorting, averaging or arithmetic
       instead of parsing this.
     confidence: high
-    source: llm_draft
+    source: human_approved
   milliseconds:
     description: Lap time in milliseconds, the numeric equivalent of the time column.
     notes: Numeric version of time; divide by 1000.0 for seconds. First laps and laps under safety cars
       or in pit lanes can be much slower than typical laps.
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: driverid
   references: drivers.driverid
@@ -50,17 +51,16 @@ metrics:
   description: Fastest recorded lap time (in milliseconds) in each race.
   sql: SELECT raceid, MIN(milliseconds) AS fastest_lap_ms FROM laptimes GROUP BY raceid ORDER BY raceid;
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: average_lap_time_per_driver
   description: Average lap time in seconds for each driver across all recorded laps.
   sql: SELECT driverid, AVG(milliseconds) / 1000.0 AS avg_lap_seconds, COUNT(*) AS laps FROM laptimes
     GROUP BY driverid ORDER BY avg_lap_seconds;
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: laps_led_per_driver
   description: Number of laps each driver spent in first position.
   sql: SELECT driverid, COUNT(*) AS laps_led FROM laptimes WHERE position = 1 GROUP BY driverid ORDER
     BY laps_led DESC;
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

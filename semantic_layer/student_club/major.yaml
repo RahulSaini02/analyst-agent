@@ -3,45 +3,45 @@ table: major
 description: Reference table listing the academic majors offered, each with the department and college
   it belongs to. One row per major; member.link_to_major points to major_id.
 confidence: high
+source: human_approved
 columns:
   major_id:
     description: Unique identifier of the major (Airtable-style record id) and primary key; referenced
       by member.link_to_major.
     confidence: high
-    source: llm_draft
+    source: human_approved
   major_name:
     description: Name of the academic major or program.
     notes: Unique per row (113 distinct names), so it can be used as a lookup label.
     confidence: high
-    source: llm_draft
+    source: human_approved
   department:
     description: Department or program that administers the major.
     notes: Many majors share a department (47 distinct departments), so group by this column for department-level
       counts.
     confidence: high
-    source: llm_draft
+    source: human_approved
   college:
     description: College or school within the university that the major belongs to.
     notes: Only 8 distinct values, including one 'School of Business'; not every value starts with 'College
       of'.
     confidence: high
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: majors_per_college
   description: Number of majors offered by each college.
   sql: SELECT college, COUNT(*) AS major_count FROM major GROUP BY college ORDER BY major_count DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: majors_per_department
   description: Number of majors administered by each department.
   sql: SELECT department, COUNT(*) AS major_count FROM major GROUP BY department ORDER BY major_count
     DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: members_per_college
   description: Number of club members whose major falls in each college.
   sql: SELECT m.college, COUNT(mb.member_id) AS member_count FROM major m LEFT JOIN member mb ON mb.link_to_major
     = m.major_id GROUP BY m.college ORDER BY member_count DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

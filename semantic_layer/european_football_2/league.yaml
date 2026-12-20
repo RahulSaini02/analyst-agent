@@ -3,23 +3,24 @@ table: league
 description: Reference table of the 11 football leagues in the dataset, one row per league, each tied
   to the country it is played in. Used to label matches by league.
 confidence: high
+source: human_approved
 columns:
   id:
     description: Unique identifier of the league; also the key referenced by match.league_id.
     notes: In this data the id values are identical to country_id (each country has exactly one league).
     confidence: high
-    source: llm_draft
+    source: human_approved
   country_id:
     description: Identifier of the country the league belongs to; joins to country.id.
     notes: Equal to id on every row, so league and country are effectively one-to-one.
     confidence: high
-    source: llm_draft
+    source: human_approved
   name:
     description: Full league name, prefixed with the country name (e.g. 'England Premier League').
     notes: The country name is embedded in the text; join to country on country_id rather than parsing
       it out.
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: country_id
   references: country.id
@@ -31,11 +32,10 @@ metrics:
   sql: SELECT l.name, COUNT(m.id) AS match_count FROM league l LEFT JOIN match m ON m.league_id = l.id
     GROUP BY l.name ORDER BY match_count DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: avg_goals_per_match_by_league
   description: Average total goals (home plus away) per match in each league.
   sql: SELECT l.name, AVG(m.home_team_goal + m.away_team_goal) AS avg_goals FROM league l JOIN match m
     ON m.league_id = l.id GROUP BY l.name ORDER BY avg_goals DESC
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

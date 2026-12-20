@@ -4,6 +4,7 @@ description: 'Edge list of the molecular graph: each row links two atoms that sh
   to the bond record in `bond`. The profile shows each bond_id appearing twice and 18312 rows for 9156
   distinct bonds, so every bond is stored in both directions (A->B and B->A).'
 confidence: medium
+source: human_approved
 columns:
   atom_id:
     description: 'Identifier of the first atom in the connection; refers to atom.atom_id (format: molecule
@@ -11,20 +12,20 @@ columns:
     notes: Because each bond is stored in both directions, every bonded atom pair appears twice; filter
       or deduplicate (e.g. atom_id < atom_id2) to avoid double counting bonds.
     confidence: high
-    source: llm_draft
+    source: human_approved
   atom_id2:
     description: Identifier of the second atom in the connection; refers to atom.atom_id.
     notes: Same ID format as atom_id. The roles of atom_id and atom_id2 are symmetric, since each pair
       also appears reversed.
     confidence: high
-    source: llm_draft
+    source: human_approved
   bond_id:
     description: 'Identifier of the bond joining the two atoms; refers to bond.bond_id (format: molecule
       id, then the two atom numbers, e.g. TR459_7_22).'
     notes: 'Not unique in this table: each bond_id appears in two rows (one per direction). Join to bond
       on bond_id to get bond_type and molecule_id.'
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: bond_id
   references: bond.bond_id
@@ -43,17 +44,16 @@ metrics:
   description: Number of distinct bonds, counting each bond once despite being stored in both directions.
   sql: SELECT COUNT(DISTINCT bond_id) AS bond_count FROM connected;
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: bonds_per_atom
   description: Number of bonds each atom participates in (its degree).
   sql: SELECT atom_id, COUNT(DISTINCT bond_id) AS bond_count FROM connected GROUP BY atom_id ORDER BY
     bond_count DESC;
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: bonds_per_molecule
   description: Number of distinct bonds in each molecule.
   sql: SELECT b.molecule_id, COUNT(DISTINCT c.bond_id) AS bond_count FROM connected c JOIN bond b ON b.bond_id
     = c.bond_id GROUP BY b.molecule_id ORDER BY bond_count DESC;
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

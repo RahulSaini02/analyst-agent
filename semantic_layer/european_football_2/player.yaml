@@ -4,55 +4,55 @@ description: One row per footballer in the European football dataset (11,060 pla
   from the data provider and FIFA plus basic biographical data (name, birth date, height, weight). Per-player
   skill ratings live in player_attributes, and matches reference players via match.home_player_N / away_player_N.
 confidence: high
+source: human_approved
 columns:
   id:
     description: Surrogate primary key of the player row.
     confidence: high
-    source: llm_draft
+    source: human_approved
   player_api_id:
     description: Provider API identifier for the player; used to link to player_attributes and to the
       match.home_player_N / away_player_N columns.
     confidence: high
-    source: llm_draft
+    source: human_approved
   player_name:
     description: Player's name as stored (accents appear stripped; many players share a single-name or
       first name).
     notes: Not unique (10,848 distinct names across 11,060 rows), so do not join or deduplicate on name;
       use player_api_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
   player_fifa_api_id:
     description: FIFA game database identifier for the player; links to player_attributes.player_fifa_api_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
   birthday:
     description: Player's date of birth.
     notes: Stored as text in 'YYYY-MM-DD 00:00:00' format; cast with birthday::timestamp (or ::date) before
       date arithmetic such as computing age.
     confidence: high
-    source: llm_draft
+    source: human_approved
   height:
     description: Player's height, apparently in centimetres.
     notes: Integer values only (about 20 distinct heights, e.g. 182, 177), suggesting rounding to common
       values; unit is inferred, not stated.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   weight:
     description: Player's weight, apparently in pounds.
     notes: Integer values (e.g. 165, 176) are consistent with pounds rather than kg; unit is inferred,
       so verify before converting.
     confidence: medium
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: average_player_height
   description: Average player height across all players.
   sql: SELECT AVG(height) AS avg_height FROM player
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: players_by_birth_year
   description: Number of players born in each year.
   sql: SELECT EXTRACT(YEAR FROM birthday::timestamp) AS birth_year, COUNT(*) AS players FROM player GROUP
     BY 1 ORDER BY 1
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

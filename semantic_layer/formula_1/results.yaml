@@ -4,41 +4,42 @@ description: 'One row per driver per Formula 1 race: the driver''s starting grid
   points, laps, finish time, fastest lap details and a status code explaining how they finished or why
   they retired.'
 confidence: high
+source: human_approved
 columns:
   resultid:
     description: Unique identifier of the result row (primary key).
     confidence: high
-    source: llm_draft
+    source: human_approved
   raceid:
     description: Race this result belongs to; joins to races.raceid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   driverid:
     description: Driver who produced the result; joins to drivers.driverid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   constructorid:
     description: Constructor (team) the driver raced for in that race; joins to constructors.constructorid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   number:
     description: Car number the driver used in that race.
     notes: Nearly always present; a few rows are null.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   grid:
     description: Starting grid position.
     values:
       '0': started from the pit lane or did not take a grid slot
     notes: 0 is a placeholder, not a real grid position; exclude or handle it when averaging grid positions.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   position:
     description: Official classified finishing position as a number.
     notes: Null for drivers who were not classified (retired, disqualified, etc.), about 45% of rows.
       Use positionorder for a complete ordering.
     confidence: high
-    source: llm_draft
+    source: human_approved
   positiontext:
     description: 'Finishing position as text: a number for classified finishers, or a letter code for
       unclassified ones.'
@@ -49,62 +50,62 @@ columns:
       use position instead. Other letter codes (e.g. disqualified, withdrawn) likely appear in the less
       frequent values.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   positionorder:
     description: Final ordering of all drivers in the race, including unclassified ones, as a number.
     notes: Never null, so it is safe for sorting; non-finishers are ranked after finishers.
     confidence: high
-    source: llm_draft
+    source: human_approved
   points:
     description: Championship points awarded to the driver for this race.
     notes: Stored as real and can be fractional (e.g. shared drives); the points system changed across
       eras, so values are not comparable between seasons.
     confidence: high
-    source: llm_draft
+    source: human_approved
   laps:
     description: Number of laps completed by the driver.
     notes: 0 means no laps completed.
     confidence: high
-    source: llm_draft
+    source: human_approved
   time:
     description: 'Finish time text: total race time for the winner, and the gap behind the winner for
       others.'
     notes: Text with mixed formats such as '+1:20.877' or '+54.59'; null for about 75% of rows (lapped
       or retired drivers). Use milliseconds for calculations.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   milliseconds:
     description: Total race time in milliseconds for finishers on the lead lap.
     notes: Null for about 75% of rows; for non-winners it appears to be the total time, not the gap.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   fastestlap:
     description: Lap number on which the driver set their fastest lap.
     notes: Null for about 78% of rows, since fastest-lap data is missing for older seasons.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   rank:
     description: Rank of the driver's fastest lap among all drivers in that race (1 = fastest).
     notes: Null for about 78% of rows (older seasons without data).
     confidence: medium
-    source: llm_draft
+    source: human_approved
   fastestlaptime:
     description: Driver's fastest lap time in the race, formatted as m:ss.mmm.
     notes: Text, not an interval; null for about 78% of rows.
     confidence: high
-    source: llm_draft
+    source: human_approved
   fastestlapspeed:
     description: Average speed on the driver's fastest lap (likely km/h).
     notes: Stored as text; cast to numeric (e.g. fastestlapspeed::numeric) before comparing or aggregating.
       Null for about 78% of rows.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   statusid:
     description: Code for how the driver's race ended; joins to status.statusid.
     notes: Join to status for readable text. Status 1 is by far the most common and presumably means a
       normal finish, but check status.status to confirm.
     confidence: medium
-    source: llm_draft
+    source: human_approved
 joins:
 - column: statusid
   references: status.statusid
@@ -128,18 +129,17 @@ metrics:
   sql: SELECT driverid, COUNT(*) AS wins FROM results WHERE position = 1 GROUP BY driverid ORDER BY wins
     DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: total_points_by_constructor
   description: Total championship points scored per constructor across all races.
   sql: SELECT constructorid, SUM(points) AS total_points FROM results GROUP BY constructorid ORDER BY
     total_points DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: avg_positions_gained
   description: Average positions gained from grid to finish per driver, excluding pit-lane starts and
     unclassified results.
   sql: SELECT driverid, AVG(grid - position) AS avg_positions_gained FROM results WHERE grid > 0 AND position
     IS NOT NULL GROUP BY driverid ORDER BY avg_positions_gained DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

@@ -4,32 +4,33 @@ description: Tactical attribute ratings for football teams, one row per team per
   dates between 2010 and 2015, about 245 teams each). Each style dimension has a numeric 1-100 rating
   and a matching categorical class derived from it.
 confidence: medium
+source: human_approved
 columns:
   id:
     description: Surrogate primary key for the team-attribute snapshot row.
     confidence: high
-    source: llm_draft
+    source: human_approved
   team_fifa_api_id:
     description: Team identifier in the FIFA data source.
     notes: Join to team.team_fifa_api_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
   team_api_id:
     description: Team identifier used across this database.
     notes: Join to team.team_api_id and match.home_team_api_id / match.away_team_api_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
   date:
     description: Date of the attribute snapshot.
     notes: Stored as text in 'YYYY-MM-DD 00:00:00' format; cast with date::timestamp or date::date. Only
       six distinct dates exist, so a team has up to six rows.
     confidence: high
-    source: llm_draft
+    source: human_approved
   buildupplayspeed:
     description: Numeric rating of how fast the team builds up play.
     notes: Appears to be on a 1-100 scale. buildupplayspeedclass is the banded version.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   buildupplayspeedclass:
     description: Category of build-up play speed.
     values:
@@ -37,13 +38,13 @@ columns:
       Balanced: balanced build-up
       Fast: fast build-up
     confidence: high
-    source: llm_draft
+    source: human_approved
   buildupplaydribbling:
     description: Numeric rating of how much the team dribbles during build-up.
     notes: About 66% NULL; the numeric value was only recorded for some snapshots. buildupplaydribblingclass
       is always populated, so use it when the number is missing.
     confidence: high
-    source: llm_draft
+    source: human_approved
   buildupplaydribblingclass:
     description: Category of dribbling during build-up.
     values:
@@ -51,12 +52,12 @@ columns:
       Normal: normal amount of dribbling
       Lots: lots of dribbling
     confidence: high
-    source: llm_draft
+    source: human_approved
   buildupplaypassing:
     description: Numeric rating of the team's passing length/style in build-up.
     notes: Appears to be on a 1-100 scale; higher likely means longer passing.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   buildupplaypassingclass:
     description: Category of build-up passing style.
     values:
@@ -64,7 +65,7 @@ columns:
       Mixed: mixed passing
       Long: long passing
     confidence: high
-    source: llm_draft
+    source: human_approved
   buildupplaypositioningclass:
     description: Team positioning organisation during build-up.
     values:
@@ -72,12 +73,12 @@ columns:
       Free Form: free-form positioning
     notes: No numeric counterpart column.
     confidence: high
-    source: llm_draft
+    source: human_approved
   chancecreationpassing:
     description: Numeric rating of passing risk when creating chances.
     notes: Appears to be on a 1-100 scale.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   chancecreationpassingclass:
     description: Category of chance-creation passing style.
     values:
@@ -85,12 +86,12 @@ columns:
       Normal: normal passing
       Risky: risky passing
     confidence: high
-    source: llm_draft
+    source: human_approved
   chancecreationcrossing:
     description: Numeric rating of how much the team crosses when creating chances.
     notes: Appears to be on a 1-100 scale.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   chancecreationcrossingclass:
     description: Category of crossing when creating chances.
     values:
@@ -98,12 +99,12 @@ columns:
       Normal: normal amount of crossing
       Lots: lots of crossing
     confidence: high
-    source: llm_draft
+    source: human_approved
   chancecreationshooting:
     description: Numeric rating of how much the team shoots when creating chances.
     notes: Appears to be on a 1-100 scale.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   chancecreationshootingclass:
     description: Category of shooting when creating chances.
     values:
@@ -111,7 +112,7 @@ columns:
       Normal: normal amount of shooting
       Lots: lots of shooting
     confidence: high
-    source: llm_draft
+    source: human_approved
   chancecreationpositioningclass:
     description: Team positioning organisation during chance creation.
     values:
@@ -119,12 +120,12 @@ columns:
       Free Form: free-form positioning
     notes: No numeric counterpart column.
     confidence: high
-    source: llm_draft
+    source: human_approved
   defencepressure:
     description: Numeric rating of how much pressure the team applies in defence.
     notes: Appears to be on a 1-100 scale.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   defencepressureclass:
     description: Category of defensive pressure.
     values:
@@ -132,12 +133,12 @@ columns:
       Medium: medium pressure
       High: high pressure
     confidence: high
-    source: llm_draft
+    source: human_approved
   defenceaggression:
     description: Numeric rating of defensive aggression (tackling/engaging attackers).
     notes: Appears to be on a 1-100 scale.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   defenceaggressionclass:
     description: Category of defensive aggression approach.
     values:
@@ -145,12 +146,12 @@ columns:
       Press: press the attacker
       Double: double up on the attacker
     confidence: high
-    source: llm_draft
+    source: human_approved
   defenceteamwidth:
     description: Numeric rating of how wide the team defends.
     notes: Appears to be on a 1-100 scale.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   defenceteamwidthclass:
     description: Category of defensive team width.
     values:
@@ -158,7 +159,7 @@ columns:
       Normal: normal width
       Wide: wide defensive shape
     confidence: high
-    source: llm_draft
+    source: human_approved
   defencedefenderlineclass:
     description: Defensive line approach.
     values:
@@ -166,7 +167,7 @@ columns:
       Offside Trap: defensive line plays an offside trap
     notes: No numeric counterpart column.
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: team_api_id
   references: team.team_api_id
@@ -184,17 +185,16 @@ metrics:
     AS avg_chance_shooting, AVG(defencepressure) AS avg_def_pressure FROM team_attributes GROUP BY date::date
     ORDER BY snapshot_date;
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: teams_by_defence_approach
   description: Count of team snapshots by defensive pressure class and aggression class.
   sql: SELECT defencepressureclass, defenceaggressionclass, COUNT(*) AS n_snapshots FROM team_attributes
     GROUP BY defencepressureclass, defenceaggressionclass ORDER BY n_snapshots DESC;
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: latest_attributes_per_team
   description: Most recent tactical attribute snapshot for each team, with team name.
   sql: SELECT t.team_long_name, ta.* FROM team_attributes ta JOIN team t ON t.team_api_id = ta.team_api_id
     WHERE ta.date = (SELECT MAX(date) FROM team_attributes x WHERE x.team_api_id = ta.team_api_id);
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

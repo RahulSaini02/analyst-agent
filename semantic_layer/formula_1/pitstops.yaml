@@ -3,42 +3,43 @@ table: pitstops
 description: 'One row per pit stop made by a driver in a Formula 1 race: which race and driver, the stop
   number, the lap it happened on, the clock time, and how long the stop took.'
 confidence: high
+source: human_approved
 columns:
   raceid:
     description: Identifier of the race in which the pit stop happened (links to races.raceid).
     confidence: high
-    source: llm_draft
+    source: human_approved
   driverid:
     description: Identifier of the driver who made the stop (links to drivers.driverid).
     confidence: high
-    source: llm_draft
+    source: human_approved
   stop:
     description: Sequence number of this stop for the driver within the race (1 = first stop).
     notes: Together with raceid and driverid this identifies a single pit stop.
     confidence: high
-    source: llm_draft
+    source: human_approved
   lap:
     description: Race lap on which the driver entered the pits.
     confidence: high
-    source: llm_draft
+    source: human_approved
   time:
     description: Time of day at which the stop occurred, formatted HH:MM:SS.
     notes: Stored as text, not a time type; cast with ::time if you need time arithmetic. It is the local
       clock time of the stop, not elapsed race time.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   duration:
     description: Duration of the pit stop in seconds, formatted like 22.518.
     notes: Stored as text, about 2% of values do not look like plain numbers (probably longer stops written
       as minutes:seconds, e.g. 1:05.123), so a direct ::numeric cast may fail. Prefer the milliseconds
       column for calculations.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   milliseconds:
     description: Duration of the pit stop in milliseconds, the numeric equivalent of duration.
     notes: Use this instead of duration for averages, sorting and comparisons; divide by 1000.0 for seconds.
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: driverid
   references: drivers.driverid
@@ -54,16 +55,15 @@ metrics:
   sql: SELECT driverid, COUNT(*) AS stops, AVG(milliseconds) / 1000.0 AS avg_seconds FROM pitstops GROUP
     BY driverid ORDER BY avg_seconds
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: Pit stops per race
   description: Total number of pit stops recorded in each race.
   sql: SELECT raceid, COUNT(*) AS total_stops FROM pitstops GROUP BY raceid ORDER BY total_stops DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: Fastest pit stop per race
   description: Shortest pit stop time in seconds for each race.
   sql: SELECT raceid, MIN(milliseconds) / 1000.0 AS fastest_seconds FROM pitstops GROUP BY raceid ORDER
     BY raceid
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

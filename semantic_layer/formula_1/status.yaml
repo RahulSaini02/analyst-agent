@@ -4,11 +4,12 @@ description: 'Lookup table of race result status codes: one row per reason a dri
   to finish, a race (e.g. finished, lapped by N laps, mechanical failure, accident, disqualification).
   Join to results via statusid.'
 confidence: high
+source: human_approved
 columns:
   statusid:
     description: Unique identifier for the status; referenced by results.statusid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   status:
     description: Text label describing the race outcome or retirement reason.
     notes: 'Mixes several kinds of outcomes in one text column: ''Finished'', lapped finishers like ''+1
@@ -16,14 +17,14 @@ columns:
       ''+% Laps'' to find lapped finishers; there is no separate boolean for finished vs. retired. Free
       text, so match labels exactly (case and punctuation as stored).'
     confidence: medium
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: results_per_status
   description: Number of race results recorded for each status, most common first.
   sql: SELECT s.status, COUNT(*) AS result_count FROM results r JOIN status s ON s.statusid = r.statusid
     GROUP BY s.status ORDER BY result_count DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: finish_vs_non_finish_share
   description: Share of all results that were a classified finish (Finished or lapped) versus any other
     status.
@@ -31,5 +32,4 @@ metrics:
     not finish' END AS outcome, COUNT(*) AS result_count, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER
     (), 2) AS pct FROM results r JOIN status s ON s.statusid = r.statusid GROUP BY 1
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

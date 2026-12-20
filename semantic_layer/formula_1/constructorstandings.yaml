@@ -3,31 +3,32 @@ table: constructorstandings
 description: 'Constructor (team) championship standings after each race: one row per constructor per race,
   giving cumulative points, wins and championship position at that point in the season.'
 confidence: high
+source: human_approved
 columns:
   constructorstandingsid:
     description: Unique identifier of the standings row (primary key).
     confidence: high
-    source: llm_draft
+    source: human_approved
   raceid:
     description: The race after which these standings were computed; joins to races.raceid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   constructorid:
     description: The constructor (team) the standing belongs to; joins to constructors.constructorid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   points:
     description: Cumulative championship points of the constructor in that season after this race.
     notes: Stored as real (fractional points are possible). Cumulative within a season, so use the row
       for the season's last race for final totals; do not sum across races.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   position:
     description: Numeric championship rank of the constructor after this race (1 = leader).
     notes: Cumulative standing at that race, not the race finish; filter to the last race of a year for
       the final ranking.
     confidence: high
-    source: llm_draft
+    source: human_approved
   positiontext:
     description: Championship position as text; mirrors position, with a letter code for some rows.
     values:
@@ -35,12 +36,12 @@ columns:
     notes: Text column, so numbers need a cast to compare numerically; prefer the numeric position column.
       The 'E' meaning is inferred and should be checked.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   wins:
     description: Cumulative number of race wins by the constructor in that season after this race.
     notes: Cumulative within a season, not wins in that single race.
     confidence: medium
-    source: llm_draft
+    source: human_approved
 joins:
 - column: constructorid
   references: constructors.constructorid
@@ -57,12 +58,11 @@ metrics:
     r ON r.raceid = cs.raceid JOIN constructors c ON c.constructorid = cs.constructorid WHERE cs.position
     = 1 AND r.round = (SELECT MAX(r2.round) FROM races r2 WHERE r2.year = r.year) ORDER BY r.year
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: final_season_points_by_constructor
   description: Final championship points per constructor per season, using the last race of each year.
   sql: SELECT r.year, c.name AS constructor, cs.points FROM constructorstandings cs JOIN races r ON r.raceid
     = cs.raceid JOIN constructors c ON c.constructorid = cs.constructorid WHERE r.round = (SELECT MAX(r2.round)
     FROM races r2 WHERE r2.year = r.year) ORDER BY r.year, cs.points DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

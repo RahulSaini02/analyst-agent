@@ -4,23 +4,24 @@ description: 'Money received by the student club (36 rows): mostly small members
   members, plus a few larger one-off items such as sponsorship, fundraising and a school appropriation.
   One row per income record.'
 confidence: high
+source: human_approved
 columns:
   income_id:
     description: Unique identifier for each income record (opaque string key).
     confidence: high
-    source: llm_draft
+    source: human_approved
   date_received:
     description: Date the money was received.
     notes: Stored as text in ISO format (YYYY-MM-DD); cast with date_received::date for date arithmetic.
       ISO text still sorts correctly as a string.
     confidence: high
-    source: llm_draft
+    source: human_approved
   amount:
     description: Amount of money received, in whole currency units (presumably dollars).
     notes: Integer; the currency is not stated in the data. Dues are 50 each, other sources are larger
       one-offs.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   source:
     description: Category describing where the income came from.
     values:
@@ -31,19 +32,19 @@ columns:
       Sponsorship: Money from a sponsor, e.g. ad revenue
     notes: The value 'School Appropration' is misspelled in the data; filter on that exact string.
     confidence: high
-    source: llm_draft
+    source: human_approved
   notes:
     description: Optional free-text comment explaining a non-routine income item.
     notes: About 92% NULL; only the three non-dues rows have a note, and the text may be truncated in
       the profile.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   link_to_member:
     description: Identifier of the member associated with the income (the payer), referencing member.member_id.
     notes: About 8% NULL (likely non-member sources such as the school appropriation or sponsorship).
       Use a LEFT JOIN to member to avoid dropping those rows.
     confidence: medium
-    source: llm_draft
+    source: human_approved
 joins:
 - column: link_to_member
   references: member.member_id
@@ -55,17 +56,16 @@ metrics:
   sql: SELECT source, SUM(amount) AS total_amount, COUNT(*) AS num_records FROM income GROUP BY source
     ORDER BY total_amount DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: Monthly income
   description: Total income received per calendar month.
   sql: SELECT date_trunc('month', date_received::date) AS month, SUM(amount) AS total_amount FROM income
     GROUP BY 1 ORDER BY 1
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: Dues paid per member
   description: Total membership dues paid by each member who has dues records.
   sql: SELECT link_to_member, SUM(amount) AS total_dues FROM income WHERE source = 'Dues' AND link_to_member
     IS NOT NULL GROUP BY link_to_member ORDER BY total_dues DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

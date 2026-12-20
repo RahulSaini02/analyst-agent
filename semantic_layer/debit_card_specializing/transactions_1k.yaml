@@ -4,39 +4,40 @@ description: 'A sample of 1,000 fuel and product purchase transactions made with
   stations over four days in August 2012. Each row is one purchase line: who bought (customer and card),
   where (gas station), what (product), how much, and the price paid.'
 confidence: medium
+source: human_approved
 columns:
   transactionid:
     description: Unique identifier of the transaction (one row per transaction).
     confidence: high
-    source: llm_draft
+    source: human_approved
   date:
     description: Calendar date on which the transaction took place.
     notes: Only covers 2012-08-23 to 2012-08-26, with most rows on 24 and 25 August.
     confidence: high
-    source: llm_draft
+    source: human_approved
   time:
     description: Time of day of the transaction, in HH:MM:SS format.
     notes: Stored as text, not a time type; cast with ::time for time arithmetic. Combine with date to
       get a full timestamp.
     confidence: high
-    source: llm_draft
+    source: human_approved
   customerid:
     description: Identifier of the customer who made the purchase; links to customers.customerid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   cardid:
     description: Identifier of the card used for the purchase.
     notes: There is no card table in the database; a customer can appear with several cards.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   gasstationid:
     description: Identifier of the gas station where the purchase was made; links to gasstations.gasstationid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   productid:
     description: Identifier of the product bought; links to products.productid.
     confidence: high
-    source: llm_draft
+    source: human_approved
   amount:
     description: Quantity of the product purchased (likely litres of fuel or number of items).
     notes: The unit is not stated, and it differs by product. Zero appears in about 9% of rows (91 of
@@ -56,17 +57,16 @@ metrics:
   sql: SELECT customerid, SUM(price) AS total_price FROM transactions_1k GROUP BY customerid ORDER BY
     total_price DESC
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: transactions_per_day
   description: Number of transactions and total price per day.
   sql: SELECT date, COUNT(*) AS transactions, SUM(price) AS total_price FROM transactions_1k GROUP BY
     date ORDER BY date
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: top_products_by_revenue
   description: Products ranked by total price paid.
   sql: SELECT productid, COUNT(*) AS transactions, SUM(price) AS total_price FROM transactions_1k GROUP
     BY productid ORDER BY total_price DESC
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved

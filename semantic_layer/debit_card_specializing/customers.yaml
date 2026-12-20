@@ -3,11 +3,12 @@ table: customers
 description: One row per customer of the debit card / fuel card program, with the customer's business
   segment and the currency they are billed in.
 confidence: high
+source: human_approved
 columns:
   customerid:
     description: Unique identifier of the customer; primary key, referenced by transactions_1k and yearmonth.
     confidence: high
-    source: llm_draft
+    source: human_approved
   segment:
     description: Customer segment, a size/type classification of the customer's business.
     values:
@@ -18,7 +19,7 @@ columns:
       the data. Gas stations also have a segment column with a different set of values, so do not equate
       them.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   currency:
     description: Currency in which the customer is billed and in which their amounts are expressed.
     values:
@@ -27,17 +28,16 @@ columns:
     notes: Amounts for CZK and EUR customers are not directly comparable. Group by currency or convert
       before summing consumption or spend across customers.
     confidence: high
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: customers_by_segment
   description: Number of customers in each segment.
   sql: SELECT segment, COUNT(*) AS customers FROM customers GROUP BY segment ORDER BY customers DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: customers_by_segment_and_currency
   description: Customer counts broken down by segment and billing currency.
   sql: SELECT segment, currency, COUNT(*) AS customers FROM customers GROUP BY segment, currency ORDER
     BY segment, currency
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

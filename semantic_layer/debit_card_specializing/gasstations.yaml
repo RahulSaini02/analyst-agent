@@ -4,24 +4,25 @@ description: One row per gas station (5716 stations), identifying the station, t
   to, its country (Czechia or Slovakia) and its market positioning segment. Joins to transactions_1k via
   gasstationid.
 confidence: high
+source: human_approved
 columns:
   gasstationid:
     description: Unique identifier of the gas station (primary key).
     confidence: high
-    source: llm_draft
+    source: human_approved
   chainid:
     description: Identifier of the fuel chain or brand the station belongs to; many stations share a chain.
     notes: No chains table exists in this database, so chain names cannot be looked up. Chains 3 and 2
       are the largest.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   country:
     description: Country where the gas station is located, as an ISO 3166-1 alpha-3 code.
     values:
       CZE: Czech Republic
       SVK: Slovakia
     confidence: high
-    source: llm_draft
+    source: human_approved
   segment:
     description: Market positioning category of the gas station.
     values:
@@ -33,24 +34,23 @@ columns:
     notes: The segment meanings are inferred from the labels; 'Other' is a catch-all category, not missing
       data. Note customers.segment is a separate column with different semantics.
     confidence: medium
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: stations_by_country
   description: Number of gas stations in each country.
   sql: SELECT country, COUNT(*) AS station_count FROM gasstations GROUP BY country ORDER BY station_count
     DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: stations_by_segment
   description: Number of gas stations in each market segment.
   sql: SELECT segment, COUNT(*) AS station_count FROM gasstations GROUP BY segment ORDER BY station_count
     DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: stations_per_chain
   description: Number of gas stations per chain, largest chains first.
   sql: SELECT chainid, COUNT(*) AS station_count FROM gasstations GROUP BY chainid ORDER BY station_count
     DESC
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

@@ -3,27 +3,27 @@ table: seasons
 description: One row per Formula One World Championship season (68 rows, starting at 1950), with a link
   to that season's Wikipedia page. It is a small lookup table; the races table joins to it on year.
 confidence: high
+source: human_approved
 columns:
   year:
     description: The calendar year of the Formula One season; unique per row and serves as the primary
       key.
     notes: Stored as a bigint, so it joins directly to races.year without a cast.
     confidence: high
-    source: llm_draft
+    source: human_approved
   url:
     description: URL of the English Wikipedia article for that year's Formula One season.
     confidence: high
-    source: llm_draft
+    source: human_approved
 metrics:
 - name: races_per_season
   description: Number of races held in each season.
   sql: SELECT s.year, COUNT(r.raceid) AS race_count FROM seasons s LEFT JOIN races r ON r.year = s.year
     GROUP BY s.year ORDER BY s.year
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: total_seasons
   description: Total number of seasons in the dataset.
   sql: SELECT COUNT(*) AS season_count FROM seasons
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

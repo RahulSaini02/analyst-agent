@@ -3,36 +3,37 @@ table: loan
 description: One row per loan granted to a bank account (682 loans, one loan per account). Records when
   the loan was granted, the amount, the term, the monthly installment and the repayment status.
 confidence: high
+source: human_approved
 columns:
   loan_id:
     description: Unique identifier of the loan (primary key).
     confidence: high
-    source: llm_draft
+    source: human_approved
   account_id:
     description: Account the loan was granted to; references account.account_id. Unique in this table.
     confidence: high
-    source: llm_draft
+    source: human_approved
   date:
     description: Date the loan was granted.
     notes: Stored as a proper date type.
     confidence: high
-    source: llm_draft
+    source: human_approved
   amount:
     description: Total amount of the loan.
     notes: Currency is not stated in the data; likely Czech crowns (the dataset is a Czech bank).
     confidence: medium
-    source: llm_draft
+    source: human_approved
   duration:
     description: Loan term in months.
     notes: 'Only five values occur: 12, 24, 36, 48, 60.'
     confidence: high
-    source: llm_draft
+    source: human_approved
   payments:
     description: Monthly installment amount.
     notes: Stored as real (floating point) although values look like whole numbers; amount / duration
       approximates it.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   status:
     description: Repayment status of the loan.
     values:
@@ -55,17 +56,16 @@ metrics:
   sql: SELECT status, COUNT(*) AS loans, SUM(amount) AS total_amount FROM loan GROUP BY status ORDER BY
     status
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: average_loan_by_duration
   description: Average loan amount and monthly installment for each loan term.
   sql: SELECT duration, COUNT(*) AS loans, AVG(amount) AS avg_amount, AVG(payments) AS avg_monthly_payment
     FROM loan GROUP BY duration ORDER BY duration
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: bad_loan_rate
   description: Share of loans in a bad status (B or D), by year granted.
   sql: SELECT EXTRACT(YEAR FROM date) AS year, COUNT(*) AS loans, AVG(CASE WHEN status IN ('B','D') THEN
     1.0 ELSE 0 END) AS bad_rate FROM loan GROUP BY 1 ORDER BY 1
   confidence: high
   source: human_approved
-source: llm_draft

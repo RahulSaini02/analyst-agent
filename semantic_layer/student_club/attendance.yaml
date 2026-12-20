@@ -3,17 +3,18 @@ table: attendance
 description: Junction table recording which members attended which events. Each row is one member's attendance
   at one event, linking the event and member tables (many-to-many).
 confidence: high
+source: human_approved
 columns:
   link_to_event:
     description: ID of the event attended; references event.event_id.
     notes: Text record ID (e.g. 'rec...'), not numeric. Join with event.event_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
   link_to_member:
     description: ID of the member who attended; references member.member_id.
     notes: Text record ID (e.g. 'rec...'), not numeric. Join with member.member_id.
     confidence: high
-    source: llm_draft
+    source: human_approved
 joins:
 - column: link_to_member
   references: member.member_id
@@ -29,12 +30,11 @@ metrics:
   sql: SELECT e.event_id, e.event_name, COUNT(a.link_to_member) AS attendees FROM event e LEFT JOIN attendance
     a ON a.link_to_event = e.event_id GROUP BY e.event_id, e.event_name ORDER BY attendees DESC
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: events_attended_per_member
   description: Number of events each member attended.
   sql: SELECT m.member_id, m.first_name, m.last_name, COUNT(a.link_to_event) AS events_attended FROM member
     m LEFT JOIN attendance a ON a.link_to_member = m.member_id GROUP BY m.member_id, m.first_name, m.last_name
     ORDER BY events_attended DESC
   confidence: high
-  source: llm_draft
-source: llm_draft
+  source: human_approved

@@ -4,29 +4,30 @@ description: Special coagulation and autoantibody examination results for patien
   study, one row per examination (106 rows). Rows can be linked to the patient and laboratory tables through
   id, but id is not unique and is often null.
 confidence: medium
+source: human_approved
 columns:
   id:
     description: Patient identifier, linking to the patient and laboratory tables.
     notes: About a third of rows are null, and one id appears twice, so it is not a unique key. Use an
       inner join and expect lost rows.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   Examination Date:
     description: Date on which the examination was performed.
     notes: The column name contains a space and needs double quotes in SQL. A few rows are null.
     confidence: high
-    source: llm_draft
+    source: human_approved
   aCL IgG:
     description: Anti-cardiolipin antibody IgG level measured in the examination.
     notes: Numeric (real). Higher values indicate more antibody. Units are not stated, likely U/mL. The
       name has a space and needs double quotes.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   aCL IgM:
     description: Anti-cardiolipin antibody IgM level measured in the examination.
     notes: Numeric (real). Units are not stated. The name has a space and needs double quotes.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   ana:
     description: Antinuclear antibody (ANA) titer, stored as the denominator of the dilution.
     values:
@@ -39,7 +40,7 @@ columns:
       '4096': titer 1:4096
     notes: 'Numeric but ordinal: each step is a fourfold dilution. About 18% null.'
     confidence: medium
-    source: llm_draft
+    source: human_approved
   ANA Pattern:
     description: Observed ANA staining pattern, as a comma-separated list of pattern codes.
     values:
@@ -53,19 +54,19 @@ columns:
       (P,S vs S,P). Letter meanings (S/P/D) are the usual ANA pattern abbreviations and should be checked.
       About 39% null. The name has a space and needs double quotes.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   aCL IgA:
     description: Anti-cardiolipin antibody IgA level measured in the examination.
     notes: Stored as an integer, unlike the IgG and IgM columns. Units are not stated. The name has a
       space and needs double quotes.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   diagnosis:
     description: Free-text clinical diagnosis recorded for the patient at examination.
     notes: Free text with 44 distinct values, often combining several diagnoses (e.g. 'SLE, SjS', 'SLE+PH').
       Use ILIKE '%SLE%' rather than equality. Abbreviations include SLE, SjS, RA, APS, MCTD and PSS.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   kct:
     description: Kaolin clotting time test result (a lupus anticoagulant assay).
     values:
@@ -74,7 +75,7 @@ columns:
     notes: '''-'' here means a negative test, not a missing value, despite the automatic placeholder flag.
       True missing values are NULL (about 80% of rows).'
     confidence: medium
-    source: llm_draft
+    source: human_approved
   rvvt:
     description: Russell viper venom time test result (a lupus anticoagulant assay).
     values:
@@ -82,7 +83,7 @@ columns:
       '-': negative
     notes: '''-'' means a negative test, not missing data. About 80% of rows are NULL (not tested).'
     confidence: medium
-    source: llm_draft
+    source: human_approved
   lac:
     description: Lupus anticoagulant test result.
     values:
@@ -90,12 +91,12 @@ columns:
       '-': negative
     notes: '''-'' means negative, not missing. About 76% of rows are NULL (not tested).'
     confidence: medium
-    source: llm_draft
+    source: human_approved
   symptoms:
     description: Free-text thrombosis-related or neurological symptoms noted at examination.
     notes: Mostly NULL (about 89%). Terms are abbreviations such as DVT, AMI, CNS lupus, PH and CVA.
     confidence: medium
-    source: llm_draft
+    source: human_approved
   thrombosis:
     description: Thrombosis severity or type code recorded for the examination.
     values:
@@ -117,16 +118,15 @@ metrics:
   description: Share of examinations with a recorded thrombosis (code above 0).
   sql: SELECT AVG(CASE WHEN thrombosis > 0 THEN 1.0 ELSE 0.0 END) AS thrombosis_rate FROM examination
   confidence: medium
-  source: llm_draft
+  source: human_approved
 - name: examinations_by_thrombosis_code
   description: Number of examinations per thrombosis code.
   sql: SELECT thrombosis, COUNT(*) AS n FROM examination GROUP BY thrombosis ORDER BY thrombosis
   confidence: high
-  source: llm_draft
+  source: human_approved
 - name: avg_acl_igg_by_thrombosis
   description: Average anti-cardiolipin IgG level for each thrombosis code.
   sql: SELECT thrombosis, AVG("aCL IgG") AS avg_acl_igg FROM examination GROUP BY thrombosis ORDER BY
     thrombosis
   confidence: medium
-  source: llm_draft
-source: llm_draft
+  source: human_approved
