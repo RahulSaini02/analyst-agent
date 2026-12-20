@@ -19,9 +19,9 @@ from pathlib import Path
 
 import psycopg
 
-REPO_ROOT   = Path(__file__).resolve().parent.parent
-DATA_DIR    = REPO_ROOT / "data"
-ZIP_PATH    = DATA_DIR / "minidev_0703.zip"
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = REPO_ROOT / "data"
+ZIP_PATH = DATA_DIR / "minidev_0703.zip"
 EXTRACT_DIR = DATA_DIR / "minidev"
 PG_SQL_PATH = EXTRACT_DIR / "MINIDEV_postgresql" / "BIRD_dev.sql"
 TABLES_JSON = EXTRACT_DIR / "MINIDEV" / "dev_tables.json"
@@ -30,7 +30,7 @@ PG_HOST = os.getenv("PGHOST", "127.0.0.1")
 PG_PORT = os.getenv("PGPORT", "5433")
 PG_USER = os.getenv("PGUSER", "postgres")
 PG_PASS = os.getenv("PGPASSWORD", "postgres")
-PG_DB   = "bird_mini_dev"
+PG_DB = "bird_mini_dev"
 
 # matches any "ALTER <object> <name> OWNER TO <role>;" line
 OWNER_LINE_RE = re.compile(r"^ALTER\s+\S+\s+.*\s+OWNER\s+TO\s+", re.IGNORECASE)
@@ -90,8 +90,7 @@ def load_dump() -> None:
     env["PGPASSWORD"] = PG_PASS
 
     psql = subprocess.Popen(
-        ["psql", "-h", PG_HOST, "-p", PG_PORT, "-U", PG_USER, "-d", PG_DB,
-         "-v", "ON_ERROR_STOP=1"],
+        ["psql", "-h", PG_HOST, "-p", PG_PORT, "-U", PG_USER, "-d", PG_DB, "-v", "ON_ERROR_STOP=1"],
         stdin=subprocess.PIPE,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
@@ -143,7 +142,7 @@ def verify_row_counts() -> bool:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load BIRD Mini-Dev into Postgres.")
-    parser.add_argument("--force",  action="store_true", help="Drop and reload even if DB exists.")
+    parser.add_argument("--force", action="store_true", help="Drop and reload even if DB exists.")
     parser.add_argument("--verify", action="store_true", help="Row-count check only, no load.")
     args = parser.parse_args()
 

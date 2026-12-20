@@ -32,7 +32,7 @@ NON_OWNER_LINES = [
     "    account_id bigint NOT NULL,\n",
     "INSERT INTO account VALUES (1, 2);\n",
     "SET statement_timeout = 0;\n",
-    "-- ALTER TABLE account OWNER TO xiaolongli;\n",   # commented out
+    "-- ALTER TABLE account OWNER TO xiaolongli;\n",  # commented out
 ]
 
 
@@ -50,20 +50,25 @@ def test_owner_line_re_no_match(line):
 # extract_zip
 # ---------------------------------------------------------------------------
 
+
 def test_extract_zip_skips_when_already_extracted(tmp_path, capsys):
     extract_dir = tmp_path / "minidev"
     extract_dir.mkdir()
 
-    with patch.object(ld, "ZIP_PATH", tmp_path / "minidev_0703.zip"), \
-         patch.object(ld, "EXTRACT_DIR", extract_dir):
+    with (
+        patch.object(ld, "ZIP_PATH", tmp_path / "minidev_0703.zip"),
+        patch.object(ld, "EXTRACT_DIR", extract_dir),
+    ):
         ld.extract_zip()
 
     assert "Already extracted" in capsys.readouterr().out
 
 
 def test_extract_zip_exits_when_zip_missing(tmp_path):
-    with patch.object(ld, "ZIP_PATH", tmp_path / "missing.zip"), \
-         patch.object(ld, "EXTRACT_DIR", tmp_path / "minidev"):
+    with (
+        patch.object(ld, "ZIP_PATH", tmp_path / "missing.zip"),
+        patch.object(ld, "EXTRACT_DIR", tmp_path / "minidev"),
+    ):
         with pytest.raises(SystemExit):
             ld.extract_zip()
 
@@ -75,9 +80,11 @@ def test_extract_zip_extracts(tmp_path):
 
     extract_dir = tmp_path / "minidev"
 
-    with patch.object(ld, "ZIP_PATH", zip_path), \
-         patch.object(ld, "EXTRACT_DIR", extract_dir), \
-         patch.object(ld, "DATA_DIR", tmp_path):
+    with (
+        patch.object(ld, "ZIP_PATH", zip_path),
+        patch.object(ld, "EXTRACT_DIR", extract_dir),
+        patch.object(ld, "DATA_DIR", tmp_path),
+    ):
         ld.extract_zip()
 
     assert extract_dir.exists()
@@ -87,9 +94,10 @@ def test_extract_zip_extracts(tmp_path):
 # list_databases
 # ---------------------------------------------------------------------------
 
+
 def test_list_databases(tmp_path):
     payload = [
-        {"db_id": "financial",  "table_names_original": ["account", "card"]},
+        {"db_id": "financial", "table_names_original": ["account", "card"]},
         {"db_id": "toxicology", "table_names_original": ["atom", "bond"]},
     ]
     tables_json = tmp_path / "dev_tables.json"
@@ -99,7 +107,7 @@ def test_list_databases(tmp_path):
         result = ld.list_databases()
 
     assert result == {
-        "financial":  ["account", "card"],
+        "financial": ["account", "card"],
         "toxicology": ["atom", "bond"],
     }
 
@@ -107,8 +115,7 @@ def test_list_databases(tmp_path):
 def test_list_databases_all_11(tmp_path):
     """Smoke test: real dev_tables.json has exactly 11 databases."""
     real_json = (
-        Path(__file__).resolve().parent.parent
-        / "data" / "minidev" / "MINIDEV" / "dev_tables.json"
+        Path(__file__).resolve().parent.parent / "data" / "minidev" / "MINIDEV" / "dev_tables.json"
     )
     if not real_json.exists():
         pytest.skip("BIRD data not extracted yet")
@@ -121,6 +128,7 @@ def test_list_databases_all_11(tmp_path):
 # ---------------------------------------------------------------------------
 # db_exists / create_db / drop_db  (mocked psycopg)
 # ---------------------------------------------------------------------------
+
 
 def _mock_conn(fetchone_return):
     conn = MagicMock()
