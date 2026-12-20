@@ -1,0 +1,65 @@
+database: formula_1
+table: circuits
+description: Reference table of Formula 1 circuits (72 rows, one per circuit), with a short reference
+  code, official name, location, country, coordinates and a Wikipedia link. Races reference it through
+  races.circuitid.
+confidence: high
+columns:
+  circuitid:
+    description: Unique numeric identifier of the circuit; primary key, referenced by races.circuitid.
+    confidence: high
+    source: llm_draft
+  circuitref:
+    description: Short text reference code (slug) for the circuit, unique per circuit.
+    notes: Mostly lowercase slugs, but at least one is uppercase ('BAK'), so match case-insensitively
+      (e.g. lower(circuitref)).
+    confidence: high
+    source: llm_draft
+  name:
+    description: Official name of the circuit.
+    notes: Contains accented characters (e.g. 'Autódromo José Carlos Pace').
+    confidence: high
+    source: llm_draft
+  location:
+    description: City or area where the circuit is located.
+    notes: 'Not unique: Barcelona, California and Spielburg each appear for two circuits.'
+    confidence: high
+    source: llm_draft
+  country:
+    description: Country where the circuit is located.
+    notes: Free-text country names with abbreviations such as 'USA' and 'UK'; not ISO codes. Not the same
+      as nationality values in drivers or constructors.
+    confidence: high
+    source: llm_draft
+  lat:
+    description: Latitude of the circuit in decimal degrees (negative = south).
+    confidence: high
+    source: llm_draft
+  lng:
+    description: Longitude of the circuit in decimal degrees (negative = west).
+    confidence: high
+    source: llm_draft
+  alt:
+    description: Altitude of the circuit, presumably in metres above sea level.
+    notes: Always NULL in this table, so it is unusable; unit is unconfirmed.
+    confidence: low
+    source: llm_draft
+  url:
+    description: Wikipedia page URL for the circuit.
+    notes: Some URLs appear percent-encoded for accented characters.
+    confidence: high
+    source: llm_draft
+metrics:
+- name: circuits_per_country
+  description: Number of circuits in each country.
+  sql: SELECT country, COUNT(*) AS circuit_count FROM circuits GROUP BY country ORDER BY circuit_count
+    DESC;
+  confidence: high
+  source: llm_draft
+- name: races_per_circuit
+  description: Total number of races held at each circuit.
+  sql: SELECT c.circuitid, c.name, COUNT(r.raceid) AS race_count FROM circuits c LEFT JOIN races r ON
+    r.circuitid = c.circuitid GROUP BY c.circuitid, c.name ORDER BY race_count DESC;
+  confidence: high
+  source: llm_draft
+source: llm_draft

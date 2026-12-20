@@ -1,0 +1,90 @@
+database: card_games
+table: foreign_data
+description: 'Translations of Magic: The Gathering card data (name, rules text, type line, flavor text)
+  into other languages. Each row is one card printing in one language and links to the English card in
+  the cards table via uuid. A card has at most 10 rows here, one per language it was printed in.'
+confidence: high
+columns:
+  id:
+    description: Surrogate primary key for the translation row.
+    confidence: high
+    source: llm_draft
+  flavortext:
+    description: Flavor text of the card printed in the row's language.
+    notes: Missing flavor text is stored as an empty string, not NULL (about 44% of rows). Use NULLIF(flavortext,
+      '') or filter on <> ''. A few values have surrounding whitespace.
+    confidence: high
+    source: llm_draft
+  language:
+    description: Language of this translation, given as the English language name.
+    values:
+      Japanese: Japanese
+      French: French
+      German: German
+      Italian: Italian
+      Spanish: Spanish
+      Portuguese (Brazil): Brazilian Portuguese
+      Chinese Simplified: Simplified Chinese
+      Russian: Russian
+      Chinese Traditional: Traditional Chinese
+      Korean: Korean
+    notes: Only the 10 most frequent of 16 distinct values are listed; the rest (e.g. Ancient Greek, Arabic,
+      Phyrexian, Sanskrit) are rarer. Check SELECT DISTINCT language for the full set.
+    confidence: high
+    source: llm_draft
+  multiverseid:
+    description: Gatherer (Wizards of the Coast card database) multiverse ID of this foreign-language
+      printing.
+    notes: NULL for about 17% of rows. Not unique per row, so do not use it as a key.
+    confidence: medium
+    source: llm_draft
+  name:
+    description: Card name in the row's language.
+    notes: 'Not unique across rows: the same translated name can be shared by different printings or cards.
+      Join to cards through uuid, not name.'
+    confidence: high
+    source: llm_draft
+  text:
+    description: Rules text of the card in the row's language.
+    notes: Missing text is stored as an empty string (about 16% of rows), and in 2 rows as '-'. Both mean
+      no text; treat them as missing, though a card with no rules text, like a basic land, can legitimately
+      have an empty value.
+    confidence: medium
+    source: llm_draft
+  type:
+    description: Type line of the card (card types, supertypes and subtypes) in the row's language.
+    notes: Empty string means no type line is available (about 14% of rows). Text is localized, so filtering
+      by type must use the translated words (e.g. 'Kreatur' for German).
+    confidence: high
+    source: llm_draft
+  uuid:
+    description: Identifier of the card this translation belongs to; matches cards.uuid.
+    notes: Many rows per uuid (up to about 10, one per language), so joining to cards multiplies rows.
+      Filter by language first when you want one row per card.
+    confidence: high
+    source: llm_draft
+joins:
+- column: uuid
+  references: cards.uuid
+  confidence: high
+  source: schema
+metrics:
+- name: translations_per_language
+  description: Number of translated card rows for each language.
+  sql: SELECT language, COUNT(*) AS translations FROM foreign_data GROUP BY language ORDER BY translations
+    DESC
+  confidence: high
+  source: llm_draft
+- name: cards_with_translation_by_language
+  description: Distinct cards that have a translation, per language.
+  sql: SELECT language, COUNT(DISTINCT uuid) AS cards FROM foreign_data GROUP BY language ORDER BY cards
+    DESC
+  confidence: high
+  source: llm_draft
+- name: flavortext_coverage_by_language
+  description: Share of translations that have flavor text, per language.
+  sql: SELECT language, ROUND(100.0 * COUNT(*) FILTER (WHERE flavortext <> '') / COUNT(*), 1) AS pct_with_flavortext
+    FROM foreign_data GROUP BY language ORDER BY pct_with_flavortext DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

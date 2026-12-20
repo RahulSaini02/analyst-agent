@@ -1,0 +1,707 @@
+database: european_football_2
+table: match
+description: One row per football match (25,979 matches, 11 European leagues, seasons 2008/2009 to 2015/2016).
+  Holds the final score, both teams, the starting line-ups with pitch coordinates, XML-encoded in-match
+  event logs (only populated for about 55% of matches), and pre-match decimal betting odds from several
+  bookmakers.
+confidence: high
+columns:
+  id:
+    description: Surrogate primary key of the match row.
+    confidence: high
+    source: llm_draft
+  country_id:
+    description: Country where the match was played; foreign key to country.id.
+    notes: Values are identical to league_id in this profile (each country has one league).
+    confidence: high
+    source: llm_draft
+  league_id:
+    description: League of the match; foreign key to league.id.
+    confidence: high
+    source: llm_draft
+  season:
+    description: Season label in 'YYYY/YYYY' form.
+    notes: Text, not a date; the season spans two calendar years.
+    confidence: high
+    source: llm_draft
+  stage:
+    description: Round or matchday number within the season (1 to 38).
+    confidence: medium
+    source: llm_draft
+  date:
+    description: Date of the match, always with a 00:00:00 time part.
+    notes: Stored as text in ISO datetime format; cast with ::timestamp or ::date before date arithmetic.
+      Time of day is not recorded.
+    confidence: high
+    source: llm_draft
+  match_api_id:
+    description: External API identifier of the match; the key used by other sources.
+    confidence: high
+    source: llm_draft
+  home_team_api_id:
+    description: API id of the home team; joins to team.team_api_id.
+    notes: Join on team_api_id, not team.id.
+    confidence: high
+    source: llm_draft
+  away_team_api_id:
+    description: API id of the away team; joins to team.team_api_id.
+    notes: Join on team_api_id, not team.id.
+    confidence: high
+    source: llm_draft
+  home_team_goal:
+    description: Goals scored by the home team.
+    confidence: high
+    source: llm_draft
+  away_team_goal:
+    description: Goals scored by the away team.
+    confidence: high
+    source: llm_draft
+  home_player_x1:
+    description: Horizontal pitch coordinate of home line-up slot 1 (the goalkeeper).
+    notes: Small integer grid coordinate, not a physical distance; null for about 7% of matches with no
+      line-up data.
+    confidence: medium
+    source: llm_draft
+  home_player_x2:
+    description: Horizontal pitch coordinate of home line-up slot 2.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x3:
+    description: Horizontal pitch coordinate of home line-up slot 3.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x4:
+    description: Horizontal pitch coordinate of home line-up slot 4.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x5:
+    description: Horizontal pitch coordinate of home line-up slot 5.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x6:
+    description: Horizontal pitch coordinate of home line-up slot 6.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x7:
+    description: Horizontal pitch coordinate of home line-up slot 7.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x8:
+    description: Horizontal pitch coordinate of home line-up slot 8.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x9:
+    description: Horizontal pitch coordinate of home line-up slot 9.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x10:
+    description: Horizontal pitch coordinate of home line-up slot 10.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_x11:
+    description: Horizontal pitch coordinate of home line-up slot 11.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x1:
+    description: Horizontal pitch coordinate of away line-up slot 1 (the goalkeeper).
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x2:
+    description: Horizontal pitch coordinate of away line-up slot 2.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x3:
+    description: Horizontal pitch coordinate of away line-up slot 3.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x4:
+    description: Horizontal pitch coordinate of away line-up slot 4.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x5:
+    description: Horizontal pitch coordinate of away line-up slot 5.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x6:
+    description: Horizontal pitch coordinate of away line-up slot 6.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x7:
+    description: Horizontal pitch coordinate of away line-up slot 7.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x8:
+    description: Horizontal pitch coordinate of away line-up slot 8.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x9:
+    description: Horizontal pitch coordinate of away line-up slot 9.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x10:
+    description: Horizontal pitch coordinate of away line-up slot 10.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_x11:
+    description: Horizontal pitch coordinate of away line-up slot 11.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y1:
+    description: Vertical pitch coordinate of home line-up slot 1 (the goalkeeper).
+    notes: Small integer grid coordinate (1 = own goal end, up to 11 = forward); null when line-up is
+      missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y2:
+    description: Vertical pitch coordinate of home line-up slot 2.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y3:
+    description: Vertical pitch coordinate of home line-up slot 3.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y4:
+    description: Vertical pitch coordinate of home line-up slot 4.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y5:
+    description: Vertical pitch coordinate of home line-up slot 5.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y6:
+    description: Vertical pitch coordinate of home line-up slot 6.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y7:
+    description: Vertical pitch coordinate of home line-up slot 7.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y8:
+    description: Vertical pitch coordinate of home line-up slot 8.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y9:
+    description: Vertical pitch coordinate of home line-up slot 9.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y10:
+    description: Vertical pitch coordinate of home line-up slot 10.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_y11:
+    description: Vertical pitch coordinate of home line-up slot 11.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y1:
+    description: Vertical pitch coordinate of away line-up slot 1 (the goalkeeper).
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y2:
+    description: Vertical pitch coordinate of away line-up slot 2.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y3:
+    description: Vertical pitch coordinate of away line-up slot 3.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y4:
+    description: Vertical pitch coordinate of away line-up slot 4.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y5:
+    description: Vertical pitch coordinate of away line-up slot 5.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y6:
+    description: Vertical pitch coordinate of away line-up slot 6.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y7:
+    description: Vertical pitch coordinate of away line-up slot 7.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y8:
+    description: Vertical pitch coordinate of away line-up slot 8.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y9:
+    description: Vertical pitch coordinate of away line-up slot 9.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y10:
+    description: Vertical pitch coordinate of away line-up slot 10.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  away_player_y11:
+    description: Vertical pitch coordinate of away line-up slot 11.
+    notes: Small integer grid coordinate; null when line-up is missing.
+    confidence: medium
+    source: llm_draft
+  home_player_1:
+    description: Player API id of home line-up slot 1 (the goalkeeper); joins to player.player_api_id.
+    notes: Join on player_api_id, not player.id. Null for about 5% of matches.
+    confidence: high
+    source: llm_draft
+  home_player_2:
+    description: Player API id of home line-up slot 2.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_3:
+    description: Player API id of home line-up slot 3.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_4:
+    description: Player API id of home line-up slot 4.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_5:
+    description: Player API id of home line-up slot 5.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_6:
+    description: Player API id of home line-up slot 6.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_7:
+    description: Player API id of home line-up slot 7.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_8:
+    description: Player API id of home line-up slot 8.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_9:
+    description: Player API id of home line-up slot 9.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_10:
+    description: Player API id of home line-up slot 10.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  home_player_11:
+    description: Player API id of home line-up slot 11.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_1:
+    description: Player API id of away line-up slot 1 (the goalkeeper); joins to player.player_api_id.
+    notes: Join on player_api_id, not player.id. Null for about 5% of matches.
+    confidence: high
+    source: llm_draft
+  away_player_2:
+    description: Player API id of away line-up slot 2.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_3:
+    description: Player API id of away line-up slot 3.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_4:
+    description: Player API id of away line-up slot 4.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_5:
+    description: Player API id of away line-up slot 5.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_6:
+    description: Player API id of away line-up slot 6.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_7:
+    description: Player API id of away line-up slot 7.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_8:
+    description: Player API id of away line-up slot 8.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_9:
+    description: Player API id of away line-up slot 9.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_10:
+    description: Player API id of away line-up slot 10.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  away_player_11:
+    description: Player API id of away line-up slot 11.
+    notes: Join on player.player_api_id; may be null.
+    confidence: high
+    source: llm_draft
+  goal:
+    description: XML text log of the goals scored in the match, one <value> element per goal with minute,
+      scorer, type and team.
+    notes: XML stored as text; needs a cast to xml or string parsing to extract details. About 45% null,
+      and the empty element '<goal />' means no events recorded.
+    confidence: medium
+    source: llm_draft
+  shoton:
+    description: XML text log of shots on target during the match.
+    notes: XML stored as text; null for about 45% of matches; '<shoton />' is an empty placeholder with
+      no events.
+    confidence: medium
+    source: llm_draft
+  shotoff:
+    description: XML text log of shots off target during the match.
+    notes: XML stored as text; null for about 45% of matches; '<shotoff />' is an empty placeholder.
+    confidence: medium
+    source: llm_draft
+  foulcommit:
+    description: XML text log of fouls committed during the match.
+    notes: XML stored as text; null for about 45% of matches; '<foulcommit />' is an empty placeholder.
+    confidence: medium
+    source: llm_draft
+  card:
+    description: XML text log of cards (yellow/red) shown during the match; the comment element holds
+      the card type.
+    notes: XML stored as text; null for about 45% of matches; '<card />' is an empty placeholder.
+    confidence: medium
+    source: llm_draft
+  cross:
+    description: XML text log of crosses during the match.
+    notes: XML stored as text; null for about 45% of matches; '<cross />' is an empty placeholder.
+    confidence: medium
+    source: llm_draft
+  corner:
+    description: XML text log of corner kicks during the match.
+    notes: XML stored as text; null for about 45% of matches; '<corner />' is an empty placeholder.
+    confidence: medium
+    source: llm_draft
+  possession:
+    description: XML text log of ball possession readings during the match (home/away percentages over
+      time).
+    notes: XML stored as text; null for about 45% of matches; '<possession />' is an empty placeholder.
+    confidence: medium
+    source: llm_draft
+  b365h:
+    description: Bet365 decimal odds for a home win.
+    notes: Decimal odds (payout per unit staked); implied probability is 1/odds. Null for about 13% of
+      matches.
+    confidence: high
+    source: llm_draft
+  b365d:
+    description: Bet365 decimal odds for a draw.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: high
+    source: llm_draft
+  b365a:
+    description: Bet365 decimal odds for an away win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: high
+    source: llm_draft
+  bwh:
+    description: Bet&Win (bwin) decimal odds for a home win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  bwd:
+    description: Bet&Win decimal odds for a draw.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  bwa:
+    description: Bet&Win decimal odds for an away win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  iwh:
+    description: Interwetten decimal odds for a home win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  iwd:
+    description: Interwetten decimal odds for a draw.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  iwa:
+    description: Interwetten decimal odds for an away win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  lbh:
+    description: Ladbrokes decimal odds for a home win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  lbd:
+    description: Ladbrokes decimal odds for a draw.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  lba:
+    description: Ladbrokes decimal odds for an away win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  psh:
+    description: Pinnacle decimal odds for a home win.
+    notes: Decimal odds; null for about 57% of matches (only available for later seasons).
+    confidence: medium
+    source: llm_draft
+  psd:
+    description: Pinnacle decimal odds for a draw.
+    notes: Decimal odds; null for about 57% of matches.
+    confidence: medium
+    source: llm_draft
+  psa:
+    description: Pinnacle decimal odds for an away win.
+    notes: Decimal odds; null for about 57% of matches.
+    confidence: medium
+    source: llm_draft
+  whh:
+    description: William Hill decimal odds for a home win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  whd:
+    description: William Hill decimal odds for a draw.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  wha:
+    description: William Hill decimal odds for an away win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  sjh:
+    description: Stan James decimal odds for a home win.
+    notes: Decimal odds; null for about 34% of matches.
+    confidence: medium
+    source: llm_draft
+  sjd:
+    description: Stan James decimal odds for a draw.
+    notes: Decimal odds; null for about 34% of matches.
+    confidence: medium
+    source: llm_draft
+  sja:
+    description: Stan James decimal odds for an away win.
+    notes: Decimal odds; null for about 34% of matches.
+    confidence: medium
+    source: llm_draft
+  vch:
+    description: VC Bet decimal odds for a home win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  vcd:
+    description: VC Bet decimal odds for a draw.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  vca:
+    description: VC Bet decimal odds for an away win.
+    notes: Decimal odds; null for about 13% of matches.
+    confidence: medium
+    source: llm_draft
+  gbh:
+    description: Gamebookers decimal odds for a home win.
+    notes: Decimal odds; null for about 45% of matches.
+    confidence: medium
+    source: llm_draft
+  gbd:
+    description: Gamebookers decimal odds for a draw.
+    notes: Decimal odds; null for about 45% of matches.
+    confidence: medium
+    source: llm_draft
+  gba:
+    description: Gamebookers decimal odds for an away win.
+    notes: Decimal odds; null for about 45% of matches.
+    confidence: medium
+    source: llm_draft
+  bsh:
+    description: Blue Square decimal odds for a home win.
+    notes: Decimal odds; null for about 45% of matches.
+    confidence: medium
+    source: llm_draft
+  bsd:
+    description: Blue Square decimal odds for a draw.
+    notes: Decimal odds; null for about 45% of matches.
+    confidence: medium
+    source: llm_draft
+  bsa:
+    description: Blue Square decimal odds for an away win.
+    notes: Decimal odds; null for about 45% of matches.
+    confidence: medium
+    source: llm_draft
+joins:
+- column: away_player_11
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_10
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_9
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_8
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_7
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_6
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_5
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_4
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_3
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_2
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_player_1
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_11
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_10
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_9
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_8
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_7
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_6
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_5
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_4
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_3
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_2
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: home_player_1
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: away_team_api_id
+  references: team.team_api_id
+  confidence: high
+  source: schema
+- column: home_team_api_id
+  references: team.team_api_id
+  confidence: high
+  source: schema
+metrics:
+- name: home_win_rate_by_league
+  description: Share of matches won by the home team in each league.
+  sql: SELECT l.name AS league, ROUND(AVG((m.home_team_goal > m.away_team_goal)::int)::numeric, 3) AS
+    home_win_rate FROM match m JOIN league l ON l.id = m.league_id GROUP BY l.name ORDER BY home_win_rate
+    DESC;
+  confidence: high
+  source: llm_draft
+- name: avg_goals_per_match_by_season
+  description: Average total goals scored per match in each season.
+  sql: SELECT season, ROUND(AVG(home_team_goal + away_team_goal)::numeric, 2) AS avg_goals FROM match
+    GROUP BY season ORDER BY season;
+  confidence: high
+  source: llm_draft
+- name: team_points_by_season
+  description: Points per team per season (3 for a win, 1 for a draw) from home and away results.
+  sql: SELECT season, team_api_id, SUM(points) AS points FROM (SELECT season, home_team_api_id AS team_api_id,
+    CASE WHEN home_team_goal > away_team_goal THEN 3 WHEN home_team_goal = away_team_goal THEN 1 ELSE
+    0 END AS points FROM match UNION ALL SELECT season, away_team_api_id, CASE WHEN away_team_goal > home_team_goal
+    THEN 3 WHEN away_team_goal = home_team_goal THEN 1 ELSE 0 END FROM match) t GROUP BY season, team_api_id
+    ORDER BY season, points DESC;
+  confidence: high
+  source: llm_draft
+source: llm_draft

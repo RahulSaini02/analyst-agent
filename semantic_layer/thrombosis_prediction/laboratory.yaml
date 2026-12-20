@@ -1,0 +1,276 @@
+database: thrombosis_prediction
+table: laboratory
+description: Laboratory test results for patients, one row per patient per test date, covering liver,
+  kidney, blood count, coagulation, immunoglobulin, inflammation and autoantibody panels. Most tests are
+  sparsely filled, so NULL means the test was not run on that date.
+confidence: medium
+columns:
+  id:
+    description: Patient identifier; links to patient.id and examination.id.
+    notes: Many rows per patient (up to ~226), so aggregate or filter by date when joining.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date the laboratory tests were performed.
+    confidence: high
+    source: llm_draft
+  got:
+    description: GOT (AST, aspartate aminotransferase), a liver enzyme.
+    notes: Units presumably U/L (assumption, not shown in the data); values around 15-25 are typical.
+    confidence: medium
+    source: llm_draft
+  gpt:
+    description: GPT (ALT, alanine aminotransferase), a liver enzyme.
+    notes: Units presumably U/L (assumption).
+    confidence: medium
+    source: llm_draft
+  ldh:
+    description: LDH, lactate dehydrogenase, an enzyme marker of tissue damage.
+    confidence: medium
+    source: llm_draft
+  alp:
+    description: ALP, alkaline phosphatase, a liver/bone enzyme.
+    confidence: medium
+    source: llm_draft
+  tp:
+    description: Total serum protein.
+    notes: Units presumably g/dL (assumption).
+    confidence: medium
+    source: llm_draft
+  alb:
+    description: Serum albumin.
+    notes: Units presumably g/dL (assumption).
+    confidence: medium
+    source: llm_draft
+  ua:
+    description: Uric acid.
+    notes: Units presumably mg/dL (assumption).
+    confidence: medium
+    source: llm_draft
+  un:
+    description: Urea nitrogen (BUN).
+    notes: Units presumably mg/dL (assumption).
+    confidence: medium
+    source: llm_draft
+  cre:
+    description: Serum creatinine, a kidney function marker.
+    notes: Units presumably mg/dL (assumption).
+    confidence: medium
+    source: llm_draft
+  T-BIL:
+    description: Total bilirubin.
+    notes: 'Column name contains a hyphen and uppercase, so it must be double-quoted in SQL: "T-BIL".'
+    confidence: medium
+    source: llm_draft
+  T-CHO:
+    description: Total cholesterol.
+    notes: 'Column name needs double quotes in SQL: "T-CHO".'
+    confidence: medium
+    source: llm_draft
+  tg:
+    description: Triglycerides.
+    confidence: medium
+    source: llm_draft
+  cpk:
+    description: CPK, creatine phosphokinase, a muscle enzyme.
+    confidence: medium
+    source: llm_draft
+  glu:
+    description: Blood glucose.
+    notes: Mostly NULL (~88%).
+    confidence: medium
+    source: llm_draft
+  wbc:
+    description: White blood cell count.
+    confidence: medium
+    source: llm_draft
+  rbc:
+    description: Red blood cell count.
+    confidence: medium
+    source: llm_draft
+  hgb:
+    description: Hemoglobin.
+    confidence: medium
+    source: llm_draft
+  hct:
+    description: Hematocrit (percentage of blood volume that is red cells).
+    confidence: medium
+    source: llm_draft
+  plt:
+    description: Platelet count.
+    confidence: medium
+    source: llm_draft
+  pt:
+    description: Prothrombin time, a coagulation test.
+    notes: Mostly NULL (~96%).
+    confidence: medium
+    source: llm_draft
+  aptt:
+    description: Activated partial thromboplastin time, a coagulation test.
+    notes: Almost always NULL (~99.6%).
+    confidence: medium
+    source: llm_draft
+  fg:
+    description: Fibrinogen.
+    notes: Mostly NULL (~97%).
+    confidence: medium
+    source: llm_draft
+  pic:
+    description: PIC, plasmin-inhibitor complex, a fibrinolysis marker.
+    notes: Almost always NULL.
+    confidence: low
+    source: llm_draft
+  tat:
+    description: TAT, thrombin-antithrombin complex, a coagulation activation marker.
+    notes: Almost always NULL.
+    confidence: low
+    source: llm_draft
+  tat2:
+    description: A second TAT measurement (thrombin-antithrombin complex).
+    notes: Almost always NULL.
+    confidence: low
+    source: llm_draft
+  U-PRO:
+    description: Urine protein result, stored as text.
+    values:
+      '-': negative / no protein
+      '0': none
+      TR: trace
+      '30': about 30 mg/dL (1+)
+      '100': about 100 mg/dL (2+)
+      '300': about 300 mg/dL (3+)
+    notes: Text column mixing several notations (e.g. '+2(100)', '-15', '1', '2', '3'). '-' means negative,
+      not missing, so it should not be treated as NULL. Normalize before comparing.
+    confidence: low
+    source: llm_draft
+  igg:
+    description: Serum immunoglobulin G (IgG).
+    notes: Mostly NULL (~81%).
+    confidence: medium
+    source: llm_draft
+  iga:
+    description: Serum immunoglobulin A (IgA).
+    notes: Mostly NULL (~81%).
+    confidence: medium
+    source: llm_draft
+  igm:
+    description: Serum immunoglobulin M (IgM).
+    notes: Mostly NULL (~81%).
+    confidence: medium
+    source: llm_draft
+  crp:
+    description: C-reactive protein, an inflammation marker, stored as text.
+    values:
+      '-': negative
+      +: weakly positive
+      2+: positive (2+)
+      3+: strongly positive (3+)
+    notes: Text mixing qualitative grades ('-', '+', '2+', '3+') with numeric values and censored values
+      like '<0.3'. '-' is a real negative result, not missing. Needs cleaning before any numeric cast.
+    confidence: medium
+    source: llm_draft
+  ra:
+    description: Rheumatoid arthritis test result (qualitative).
+    values:
+      '-': negative
+      +-: borderline
+      +: positive
+      2+: strongly positive
+    notes: '''-'' means negative, not missing. One odd value ''7-'' exists.'
+    confidence: medium
+    source: llm_draft
+  rf:
+    description: Rheumatoid factor, stored as text.
+    notes: Text with numeric values and censored values like '<40' or '<20.5'; needs cleaning before numeric
+      use.
+    confidence: medium
+    source: llm_draft
+  c3:
+    description: Complement component C3.
+    confidence: medium
+    source: llm_draft
+  c4:
+    description: Complement component C4.
+    confidence: medium
+    source: llm_draft
+  rnp:
+    description: Anti-RNP antibody result.
+    values:
+      negative: negative
+      '0': negative / not detected
+    notes: Text mixing 'negative' with numeric titer-like values (1, 4, 16, 64, 256); '0' and 'negative'
+      likely mean the same. Almost always NULL.
+    confidence: low
+    source: llm_draft
+  sm:
+    description: Anti-Sm antibody result.
+    values:
+      negative: negative
+      '0': negative / not detected
+    notes: Text mixing 'negative' with small numeric values. Almost always NULL.
+    confidence: low
+    source: llm_draft
+  sc170:
+    description: Anti-Scl-70 antibody result.
+    values:
+      negative: negative
+      '0': negative / not detected
+    notes: Text mixing 'negative' with numeric values. Almost always NULL.
+    confidence: low
+    source: llm_draft
+  ssa:
+    description: Anti-SSA (Ro) antibody result.
+    values:
+      negative: negative
+      '0': negative / not detected
+    notes: Text mixing 'negative' with numeric titer-like values (1, 4, 16, 64, 256). Almost always NULL.
+    confidence: low
+    source: llm_draft
+  ssb:
+    description: Anti-SSB (La) antibody result.
+    values:
+      negative: negative
+      '0': negative / not detected
+    notes: Text mixing 'negative' with numeric values. Almost always NULL.
+    confidence: low
+    source: llm_draft
+  centromea:
+    description: Anti-centromere antibody result (name appears to be a misspelling of centromere).
+    values:
+      negative: negative
+      '0': negative / not detected
+    notes: Almost always NULL.
+    confidence: low
+    source: llm_draft
+  dna:
+    description: Anti-DNA antibody level, stored as text.
+    notes: Numbers stored as text; cast to numeric before comparing. Almost always NULL.
+    confidence: low
+    source: llm_draft
+  DNA-II:
+    description: Presumably a second anti-DNA antibody measure.
+    notes: 'Entirely NULL; no data available. Needs double quotes in SQL: "DNA-II".'
+    confidence: low
+    source: llm_draft
+joins:
+- column: id
+  references: patient.id
+  confidence: high
+  source: schema
+metrics:
+- name: tests_per_patient
+  description: Number of laboratory test dates recorded per patient.
+  sql: SELECT id, COUNT(*) AS n_tests FROM laboratory GROUP BY id ORDER BY n_tests DESC
+  confidence: high
+  source: llm_draft
+- name: avg_creatinine_per_patient
+  description: Average creatinine per patient, ignoring missing values.
+  sql: SELECT id, AVG(cre) AS avg_cre FROM laboratory WHERE cre IS NOT NULL GROUP BY id
+  confidence: medium
+  source: llm_draft
+- name: latest_test_date_per_patient
+  description: Most recent laboratory test date per patient.
+  sql: SELECT id, MAX(date) AS last_test_date FROM laboratory GROUP BY id
+  confidence: high
+  source: llm_draft
+source: llm_draft

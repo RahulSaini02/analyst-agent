@@ -1,0 +1,74 @@
+database: student_club
+table: expense
+description: 'One row per club expense (32 rows): what was bought, when, how much it cost, whether it
+  was approved, which member incurred it and which budget line it is charged to.'
+confidence: high
+columns:
+  expense_id:
+    description: Unique identifier for the expense record (Airtable-style 'rec...' string).
+    confidence: high
+    source: llm_draft
+  expense_description:
+    description: Free-text description of what was purchased.
+    notes: Free text with inconsistent wording and ordering (e.g. 'Water, chips, cookies' vs 'Water, cookies,
+      chips'), so grouping by exact text will split what are really the same kind of purchase.
+    confidence: high
+    source: llm_draft
+  expense_date:
+    description: Date the expense was incurred.
+    notes: Stored as text in ISO format (YYYY-MM-DD); cast with expense_date::date for date arithmetic.
+      ISO text still sorts correctly as-is.
+    confidence: high
+    source: llm_draft
+  cost:
+    description: Amount of the expense.
+    notes: Real (floating-point) number; currency is not stated but presumably dollars. Round when summing
+      or comparing exact amounts.
+    confidence: medium
+    source: llm_draft
+  approved:
+    description: Whether the expense has been approved.
+    values:
+      'true': The expense was approved
+    notes: Stored as text, not a boolean. Only the value 'true' appears; one row is NULL (approval status
+      unknown or not recorded), so 'approved = true' excludes it and no row is explicitly marked unapproved.
+    confidence: medium
+    source: llm_draft
+  link_to_member:
+    description: The member who incurred or submitted the expense; references member.member_id.
+    notes: Only 3 distinct members appear in this table.
+    confidence: high
+    source: llm_draft
+  link_to_budget:
+    description: The budget line this expense is charged against; references budget.budget_id.
+    notes: Several expenses can share one budget line, but most budget lines have a single expense.
+    confidence: high
+    source: llm_draft
+joins:
+- column: link_to_member
+  references: member.member_id
+  confidence: high
+  source: schema
+- column: link_to_budget
+  references: budget.budget_id
+  confidence: high
+  source: schema
+metrics:
+- name: total_expense_cost
+  description: Total cost of all approved expenses.
+  sql: SELECT SUM(cost) AS total_cost FROM expense WHERE approved = 'true';
+  confidence: medium
+  source: llm_draft
+- name: expense_cost_by_member
+  description: Number of expenses and total cost per member who incurred them.
+  sql: SELECT link_to_member, COUNT(*) AS expense_count, SUM(cost) AS total_cost FROM expense GROUP BY
+    link_to_member ORDER BY total_cost DESC;
+  confidence: medium
+  source: llm_draft
+- name: monthly_expense_cost
+  description: Total expense cost per calendar month.
+  sql: SELECT date_trunc('month', expense_date::date) AS month, SUM(cost) AS total_cost FROM expense GROUP
+    BY 1 ORDER BY 1;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

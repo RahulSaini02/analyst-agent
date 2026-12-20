@@ -1,0 +1,200 @@
+database: european_football_2
+table: team_attributes
+description: Tactical attribute ratings for football teams, one row per team per snapshot date (six snapshot
+  dates between 2010 and 2015, about 245 teams each). Each style dimension has a numeric 1-100 rating
+  and a matching categorical class derived from it.
+confidence: medium
+columns:
+  id:
+    description: Surrogate primary key for the team-attribute snapshot row.
+    confidence: high
+    source: llm_draft
+  team_fifa_api_id:
+    description: Team identifier in the FIFA data source.
+    notes: Join to team.team_fifa_api_id.
+    confidence: high
+    source: llm_draft
+  team_api_id:
+    description: Team identifier used across this database.
+    notes: Join to team.team_api_id and match.home_team_api_id / match.away_team_api_id.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date of the attribute snapshot.
+    notes: Stored as text in 'YYYY-MM-DD 00:00:00' format; cast with date::timestamp or date::date. Only
+      six distinct dates exist, so a team has up to six rows.
+    confidence: high
+    source: llm_draft
+  buildupplayspeed:
+    description: Numeric rating of how fast the team builds up play.
+    notes: Appears to be on a 1-100 scale. buildupplayspeedclass is the banded version.
+    confidence: medium
+    source: llm_draft
+  buildupplayspeedclass:
+    description: Category of build-up play speed.
+    values:
+      Slow: slow build-up
+      Balanced: balanced build-up
+      Fast: fast build-up
+    confidence: high
+    source: llm_draft
+  buildupplaydribbling:
+    description: Numeric rating of how much the team dribbles during build-up.
+    notes: About 66% NULL; the numeric value was only recorded for some snapshots. buildupplaydribblingclass
+      is always populated, so use it when the number is missing.
+    confidence: high
+    source: llm_draft
+  buildupplaydribblingclass:
+    description: Category of dribbling during build-up.
+    values:
+      Little: little dribbling
+      Normal: normal amount of dribbling
+      Lots: lots of dribbling
+    confidence: high
+    source: llm_draft
+  buildupplaypassing:
+    description: Numeric rating of the team's passing length/style in build-up.
+    notes: Appears to be on a 1-100 scale; higher likely means longer passing.
+    confidence: medium
+    source: llm_draft
+  buildupplaypassingclass:
+    description: Category of build-up passing style.
+    values:
+      Short: short passing
+      Mixed: mixed passing
+      Long: long passing
+    confidence: high
+    source: llm_draft
+  buildupplaypositioningclass:
+    description: Team positioning organisation during build-up.
+    values:
+      Organised: organised positioning
+      Free Form: free-form positioning
+    notes: No numeric counterpart column.
+    confidence: high
+    source: llm_draft
+  chancecreationpassing:
+    description: Numeric rating of passing risk when creating chances.
+    notes: Appears to be on a 1-100 scale.
+    confidence: medium
+    source: llm_draft
+  chancecreationpassingclass:
+    description: Category of chance-creation passing style.
+    values:
+      Safe: safe passing
+      Normal: normal passing
+      Risky: risky passing
+    confidence: high
+    source: llm_draft
+  chancecreationcrossing:
+    description: Numeric rating of how much the team crosses when creating chances.
+    notes: Appears to be on a 1-100 scale.
+    confidence: medium
+    source: llm_draft
+  chancecreationcrossingclass:
+    description: Category of crossing when creating chances.
+    values:
+      Little: little crossing
+      Normal: normal amount of crossing
+      Lots: lots of crossing
+    confidence: high
+    source: llm_draft
+  chancecreationshooting:
+    description: Numeric rating of how much the team shoots when creating chances.
+    notes: Appears to be on a 1-100 scale.
+    confidence: medium
+    source: llm_draft
+  chancecreationshootingclass:
+    description: Category of shooting when creating chances.
+    values:
+      Little: little shooting
+      Normal: normal amount of shooting
+      Lots: lots of shooting
+    confidence: high
+    source: llm_draft
+  chancecreationpositioningclass:
+    description: Team positioning organisation during chance creation.
+    values:
+      Organised: organised positioning
+      Free Form: free-form positioning
+    notes: No numeric counterpart column.
+    confidence: high
+    source: llm_draft
+  defencepressure:
+    description: Numeric rating of how much pressure the team applies in defence.
+    notes: Appears to be on a 1-100 scale.
+    confidence: medium
+    source: llm_draft
+  defencepressureclass:
+    description: Category of defensive pressure.
+    values:
+      Deep: drops deep, low pressure
+      Medium: medium pressure
+      High: high pressure
+    confidence: high
+    source: llm_draft
+  defenceaggression:
+    description: Numeric rating of defensive aggression (tackling/engaging attackers).
+    notes: Appears to be on a 1-100 scale.
+    confidence: medium
+    source: llm_draft
+  defenceaggressionclass:
+    description: Category of defensive aggression approach.
+    values:
+      Contain: contain the attacker
+      Press: press the attacker
+      Double: double up on the attacker
+    confidence: high
+    source: llm_draft
+  defenceteamwidth:
+    description: Numeric rating of how wide the team defends.
+    notes: Appears to be on a 1-100 scale.
+    confidence: medium
+    source: llm_draft
+  defenceteamwidthclass:
+    description: Category of defensive team width.
+    values:
+      Narrow: narrow defensive shape
+      Normal: normal width
+      Wide: wide defensive shape
+    confidence: high
+    source: llm_draft
+  defencedefenderlineclass:
+    description: Defensive line approach.
+    values:
+      Cover: defenders drop back and cover
+      Offside Trap: defensive line plays an offside trap
+    notes: No numeric counterpart column.
+    confidence: high
+    source: llm_draft
+joins:
+- column: team_api_id
+  references: team.team_api_id
+  confidence: high
+  source: schema
+- column: team_fifa_api_id
+  references: team.team_fifa_api_id
+  confidence: high
+  source: schema
+metrics:
+- name: avg_team_style_ratings_by_snapshot
+  description: Average of each numeric tactical rating across all teams for each snapshot date.
+  sql: SELECT date::date AS snapshot_date, AVG(buildupplayspeed) AS avg_buildup_speed, AVG(buildupplaypassing)
+    AS avg_buildup_passing, AVG(chancecreationpassing) AS avg_chance_passing, AVG(chancecreationshooting)
+    AS avg_chance_shooting, AVG(defencepressure) AS avg_def_pressure FROM team_attributes GROUP BY date::date
+    ORDER BY snapshot_date;
+  confidence: medium
+  source: llm_draft
+- name: teams_by_defence_approach
+  description: Count of team snapshots by defensive pressure class and aggression class.
+  sql: SELECT defencepressureclass, defenceaggressionclass, COUNT(*) AS n_snapshots FROM team_attributes
+    GROUP BY defencepressureclass, defenceaggressionclass ORDER BY n_snapshots DESC;
+  confidence: medium
+  source: llm_draft
+- name: latest_attributes_per_team
+  description: Most recent tactical attribute snapshot for each team, with team name.
+  sql: SELECT t.team_long_name, ta.* FROM team_attributes ta JOIN team t ON t.team_api_id = ta.team_api_id
+    WHERE ta.date = (SELECT MAX(date) FROM team_attributes x WHERE x.team_api_id = ta.team_api_id);
+  confidence: medium
+  source: llm_draft
+source: llm_draft

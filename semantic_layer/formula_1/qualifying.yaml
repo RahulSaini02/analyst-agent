@@ -1,0 +1,88 @@
+database: formula_1
+table: qualifying
+description: One row per driver per race qualifying session in Formula 1, giving the driver's final qualifying
+  position and best lap times in each qualifying stage (Q1, Q2, Q3). About 7,000 rows covering 319 races
+  and 151 drivers.
+confidence: high
+columns:
+  qualifyid:
+    description: Unique identifier of the qualifying result row (primary key).
+    confidence: high
+    source: llm_draft
+  raceid:
+    description: Identifier of the race the qualifying session belongs to; joins to races.raceid.
+    confidence: high
+    source: llm_draft
+  driverid:
+    description: Identifier of the driver; joins to drivers.driverid.
+    confidence: high
+    source: llm_draft
+  constructorid:
+    description: Identifier of the constructor (team) the driver represented; joins to constructors.constructorid.
+    confidence: high
+    source: llm_draft
+  number:
+    description: Car number the driver used in that race.
+    notes: Not a stable driver identifier; it can differ between races. Use driverid for joins.
+    confidence: medium
+    source: llm_draft
+  position:
+    description: Final qualifying (grid-order) position of the driver in that race, 1 = pole.
+    confidence: high
+    source: llm_draft
+  q1:
+    description: Best lap time set in the first qualifying stage (Q1), formatted m:ss.mmm.
+    notes: Stored as text, not a time or interval; it must be parsed or cast before comparing numerically
+      or averaging. Text sorting works only if minutes are single-digit. NULL when no time was set.
+    confidence: high
+    source: llm_draft
+  q2:
+    description: Best lap time in the second qualifying stage (Q2), formatted m:ss.mmm; only drivers who
+      advanced from Q1 have one.
+    notes: 'Text with two kinds of missing data: NULL and empty string ''''. Treat both as no time, e.g.
+      NULLIF(q2, ''''). Many rows are missing because Q2 was not run in older eras and drivers eliminated
+      in Q1 do not have one.'
+    confidence: high
+    source: llm_draft
+  q3:
+    description: Best lap time in the final qualifying stage (Q3), formatted m:ss.mmm; only top qualifiers
+      have one.
+    notes: Text with both NULLs and empty strings '' for missing times; use NULLIF(q3, ''). Around 70%
+      of rows have no Q3 time because only the fastest drivers reach it and older formats had no Q3.
+    confidence: high
+    source: llm_draft
+joins:
+- column: constructorid
+  references: constructors.constructorid
+  confidence: high
+  source: schema
+- column: driverid
+  references: drivers.driverid
+  confidence: high
+  source: schema
+- column: raceid
+  references: races.raceid
+  confidence: high
+  source: schema
+metrics:
+- name: pole_positions_by_driver
+  description: Number of pole positions (qualifying position 1) per driver.
+  sql: SELECT d.forename, d.surname, COUNT(*) AS poles FROM qualifying q JOIN drivers d ON d.driverid
+    = q.driverid WHERE q.position = 1 GROUP BY d.driverid, d.forename, d.surname ORDER BY poles DESC
+  confidence: high
+  source: llm_draft
+- name: front_row_by_constructor
+  description: Number of front-row starts (qualifying positions 1 and 2) per constructor.
+  sql: SELECT c.name, COUNT(*) AS front_row_starts FROM qualifying q JOIN constructors c ON c.constructorid
+    = q.constructorid WHERE q.position <= 2 GROUP BY c.constructorid, c.name ORDER BY front_row_starts
+    DESC
+  confidence: high
+  source: llm_draft
+- name: q3_appearances_by_driver
+  description: Number of times each driver set a Q3 time.
+  sql: SELECT d.forename, d.surname, COUNT(*) AS q3_appearances FROM qualifying q JOIN drivers d ON d.driverid
+    = q.driverid WHERE NULLIF(q.q3, '') IS NOT NULL GROUP BY d.driverid, d.forename, d.surname ORDER BY
+    q3_appearances DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

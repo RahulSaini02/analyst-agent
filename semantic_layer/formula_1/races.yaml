@@ -1,0 +1,77 @@
+database: formula_1
+table: races
+description: One row per Formula 1 race (Grand Prix) from 1950 onward, identified by raceid. Gives the
+  season year, round number within the season, the circuit used, the race name, date, scheduled start
+  time and a Wikipedia link. It is the hub table that results, standings, lap times, pit stops and qualifying
+  link to through raceid.
+confidence: high
+columns:
+  raceid:
+    description: Unique identifier of the race; primary key referenced by results, laptimes, pitstops,
+      qualifying and standings tables.
+    confidence: high
+    source: llm_draft
+  year:
+    description: Season (calendar year) in which the race was held; joins to seasons.year.
+    confidence: high
+    source: llm_draft
+  round:
+    description: Sequence number of the race within its season (1 = first race of the year).
+    notes: Round numbers are only unique within a year; combine with year when ordering or identifying
+      a race.
+    confidence: high
+    source: llm_draft
+  circuitid:
+    description: Identifier of the circuit where the race took place; joins to circuits.circuitid.
+    confidence: high
+    source: llm_draft
+  name:
+    description: Official name of the race, e.g. 'British Grand Prix'.
+    notes: The same name repeats across years (only 42 distinct names for 954 races), so it does not identify
+      a single race; use raceid or year plus name.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Calendar date on which the race was held.
+    notes: Stored as a proper date type, so date functions (EXTRACT, date_trunc) work directly.
+    confidence: high
+    source: llm_draft
+  time:
+    description: Scheduled start time of the race, as HH:MM:SS.
+    notes: Stored as text, not a time type, so cast with time::time before time arithmetic. About 76%
+      of rows are NULL (start times were not recorded for most older races). The time zone is not stated,
+      so it is probably local or UTC; verify before comparing across races.
+    confidence: medium
+    source: llm_draft
+  url:
+    description: Wikipedia page URL for the race.
+    notes: Mixes http:// and https:// prefixes.
+    confidence: high
+    source: llm_draft
+joins:
+- column: circuitid
+  references: circuits.circuitid
+  confidence: high
+  source: schema
+- column: year
+  references: seasons.year
+  confidence: high
+  source: schema
+metrics:
+- name: races_per_season
+  description: Number of races held in each season.
+  sql: SELECT year, COUNT(*) AS race_count FROM races GROUP BY year ORDER BY year;
+  confidence: high
+  source: llm_draft
+- name: races_per_circuit
+  description: Number of races hosted by each circuit.
+  sql: SELECT circuitid, COUNT(*) AS race_count FROM races GROUP BY circuitid ORDER BY race_count DESC;
+  confidence: high
+  source: llm_draft
+- name: races_per_grand_prix_name
+  description: How many times each Grand Prix has been run, with first and last year.
+  sql: SELECT name, COUNT(*) AS editions, MIN(year) AS first_year, MAX(year) AS last_year FROM races GROUP
+    BY name ORDER BY editions DESC;
+  confidence: high
+  source: llm_draft
+source: llm_draft

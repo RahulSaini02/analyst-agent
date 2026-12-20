@@ -1,0 +1,85 @@
+database: thrombosis_prediction
+table: patient
+description: One row per patient (1,238 patients) in a collagen-disease / thrombosis study, with demographics,
+  key clinical dates, whether the patient was admitted, and the diagnosis. The id links to the examination
+  and laboratory tables.
+confidence: medium
+columns:
+  id:
+    description: Unique patient identifier; the key used to join to examination and laboratory.
+    confidence: high
+    source: llm_draft
+  sex:
+    description: Patient sex.
+    values:
+      F: Female
+      M: Male
+      ? ''
+      : Not recorded
+    notes: 13 rows hold an empty string rather than NULL; use NULLIF(sex, '') before grouping or filtering.
+    confidence: high
+    source: llm_draft
+  birthday:
+    description: Patient's date of birth.
+    notes: Nearly always filled (one NULL). Compute age from this column.
+    confidence: high
+    source: llm_draft
+  description:
+    description: A date associated with the patient's record, probably when the patient's data was first
+      described or entered; the name suggests free text but it holds dates.
+    notes: Stored as a date despite the name; about 17% NULL. Its exact meaning is not documented, so
+      confirm before relying on it.
+    confidence: low
+    source: llm_draft
+  First Date:
+    description: Date the patient first visited the hospital.
+    notes: Column name contains a space and capital letters, so quote it as "First Date"; about 20% NULL.
+    confidence: medium
+    source: llm_draft
+  admission:
+    description: Whether the patient was admitted to the hospital (inpatient) or followed as an outpatient.
+    values:
+      +: Admitted to hospital
+      '-': Not admitted (outpatient)
+      +(: Admitted, recorded with an unusual '+(' marker; likely a data-entry variant of '+'
+    notes: '''-'' is a real value (not admitted), not a missing-data placeholder, despite the automatic
+      flag. Empty string (34 rows) means unknown and should be treated as NULL. ''+('' (3 rows) probably
+      means admitted.'
+    confidence: medium
+    source: llm_draft
+  diagnosis:
+    description: Free-text diagnosis recorded for the patient, usually an abbreviation of a collagen or
+      autoimmune disease, sometimes with qualifiers or several diagnoses.
+    values:
+      SLE: Systemic lupus erythematosus
+      SJS: Sjögren's syndrome
+      RA: Rheumatoid arthritis
+      BEHCET: Behçet's disease
+      PSS: Progressive systemic sclerosis (scleroderma)
+      MCTD: Mixed connective tissue disease
+    notes: 'Messy free text with 220 distinct values: combined diagnoses (''SLE, SJS''), qualifiers like
+      ''susp'' (suspected), inconsistent casing and stray whitespace, and odd separator characters. Use
+      TRIM and UPPER, and ILIKE ''%SLE%'' rather than equality, to catch variants. One row is an empty
+      string.'
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: patients_by_sex
+  description: Number of patients by sex, treating empty strings as unknown.
+  sql: SELECT NULLIF(sex, '') AS sex, COUNT(*) AS patients FROM patient GROUP BY NULLIF(sex, '') ORDER
+    BY patients DESC;
+  confidence: high
+  source: llm_draft
+- name: admission_rate
+  description: Share of patients with a known admission status who were admitted.
+  sql: SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE admission LIKE '+%') / NULLIF(COUNT(*) FILTER (WHERE
+    admission IN ('+', '+(', '-')), 0), 2) AS pct_admitted FROM patient;
+  confidence: medium
+  source: llm_draft
+- name: top_diagnoses
+  description: Most common diagnosis values after trimming whitespace and normalising case.
+  sql: SELECT UPPER(TRIM(diagnosis)) AS diagnosis, COUNT(*) AS patients FROM patient GROUP BY UPPER(TRIM(diagnosis))
+    ORDER BY patients DESC LIMIT 10;
+  confidence: high
+  source: llm_draft
+source: llm_draft

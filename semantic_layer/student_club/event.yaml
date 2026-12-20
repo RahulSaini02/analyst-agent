@@ -1,0 +1,73 @@
+database: student_club
+table: event
+description: One row per student club event (meetings, guest speakers, games, community service, socials,
+  budget reviews, elections and registration), with its date, type, location and planning status. Referenced
+  by attendance, budget and expense data through link_to_event.
+confidence: high
+columns:
+  event_id:
+    description: Unique identifier for the event (Airtable-style record id); primary key.
+    confidence: high
+    source: llm_draft
+  event_name:
+    description: Name of the event.
+    notes: 'Not unique: a few names repeat (e.g. Community Theater, Football game, Laugh Out Loud), so
+      join on event_id, not event_name.'
+    confidence: high
+    source: llm_draft
+  event_date:
+    description: Date and start time of the event.
+    notes: Stored as text in ISO format (YYYY-MM-DDTHH:MM:SS); cast with event_date::timestamp for date
+      arithmetic, or compare as ISO strings.
+    confidence: high
+    source: llm_draft
+  type:
+    description: Category of the event.
+    values:
+      Meeting: Club meeting
+      Guest Speaker: Talk by an invited speaker
+      Game: Group outing to a school sports game
+      Community Service: Volunteer activity
+      Social: Social gathering
+      Budget: Budget review session
+      Election: Officer election
+      Registration: Club registration / sign-up event
+    confidence: high
+    source: llm_draft
+  notes:
+    description: Free-text description or remarks about the event.
+    notes: NULL for about half of events; the profile shows some values truncated.
+    confidence: high
+    source: llm_draft
+  location:
+    description: 'Where the event takes place: a campus room or venue name, or a street address.'
+    notes: NULL for about 14% of events; mixes building/room names and street addresses.
+    confidence: high
+    source: llm_draft
+  status:
+    description: Planning status of the event.
+    values:
+      Closed: Event is finished/closed
+      Open: Event is open (currently active or accepting participation)
+      Planning: Event is still being planned
+    notes: Exact meaning of Open vs Closed is inferred from the names.
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: events_by_type
+  description: Number of events per event type.
+  sql: SELECT type, COUNT(*) AS event_count FROM event GROUP BY type ORDER BY event_count DESC;
+  confidence: high
+  source: llm_draft
+- name: events_by_status
+  description: Number of events in each status.
+  sql: SELECT status, COUNT(*) AS event_count FROM event GROUP BY status ORDER BY event_count DESC;
+  confidence: high
+  source: llm_draft
+- name: attendance_per_event
+  description: Number of attendees recorded for each event.
+  sql: SELECT e.event_id, e.event_name, COUNT(a.link_to_member) AS attendees FROM event e LEFT JOIN attendance
+    a ON a.link_to_event = e.event_id GROUP BY e.event_id, e.event_name ORDER BY attendees DESC;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

@@ -1,0 +1,59 @@
+database: toxicology
+table: atom
+description: One row per atom in a molecule from the toxicology dataset. Each atom belongs to one molecule
+  and has a chemical element symbol. Atoms are linked to each other through the connected and bond tables.
+confidence: high
+columns:
+  atom_id:
+    description: Unique identifier of the atom, formed as the molecule id plus an underscore and the atom's
+      index within that molecule.
+    notes: Primary key. The prefix before the underscore equals molecule_id; this text pattern is how
+      atoms join to connected.atom_id and connected.atom_id2.
+    confidence: high
+    source: llm_draft
+  molecule_id:
+    description: Identifier of the molecule this atom belongs to; joins to molecule.molecule_id.
+    confidence: high
+    source: llm_draft
+  element:
+    description: Chemical element symbol of the atom.
+    values:
+      h: hydrogen
+      c: carbon
+      o: oxygen
+      n: nitrogen
+      cl: chlorine
+      s: sulfur
+      br: bromine
+      na: sodium
+      p: phosphorus
+      f: fluorine
+    notes: Symbols are stored in lowercase (e.g. 'cl', not 'Cl'), so filter with lowercase literals. The
+      value 'na' was flagged as a placeholder null, but it is the real symbol for sodium, not missing
+      data. The profile shows only the 10 most frequent of 18 distinct elements; the other 8 are rarer
+      symbols not shown here.
+    confidence: high
+    source: llm_draft
+joins:
+- column: molecule_id
+  references: molecule.molecule_id
+  confidence: high
+  source: schema
+metrics:
+- name: atoms_per_element
+  description: Number of atoms of each element across all molecules.
+  sql: SELECT element, COUNT(*) AS atom_count FROM atom GROUP BY element ORDER BY atom_count DESC;
+  confidence: high
+  source: llm_draft
+- name: atoms_per_molecule
+  description: Number of atoms in each molecule.
+  sql: SELECT molecule_id, COUNT(*) AS atom_count FROM atom GROUP BY molecule_id ORDER BY atom_count DESC;
+  confidence: high
+  source: llm_draft
+- name: avg_atoms_per_molecule
+  description: Average number of atoms per molecule.
+  sql: SELECT AVG(cnt) AS avg_atoms FROM (SELECT molecule_id, COUNT(*) AS cnt FROM atom GROUP BY molecule_id)
+    t;
+  confidence: high
+  source: llm_draft
+source: llm_draft

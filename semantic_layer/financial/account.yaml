@@ -1,0 +1,57 @@
+database: financial
+table: account
+description: One row per bank account (4,500 accounts), with the district where the account is held, how
+  often statements are issued, and the date the account was opened. Account_id is the key that links to
+  loan, order, trans and disp.
+confidence: high
+columns:
+  account_id:
+    description: Unique identifier of the account; primary key, used as the foreign key in disp, loan,
+      order and trans.
+    confidence: high
+    source: llm_draft
+  district_id:
+    description: Identifier of the district (branch region) where the account is held; refers to district.district_id.
+    notes: District 1 holds by far the most accounts (554 of 4,500); it is likely the capital, but that
+      is an inference.
+    confidence: high
+    source: llm_draft
+  frequency:
+    description: How often account statements are issued.
+    values:
+      POPLATEK MESICNE: monthly issuance
+      POPLATEK TYDNE: weekly issuance
+      POPLATEK PO OBRATU: issuance after each transaction
+    notes: Values are Czech strings; filter on the exact text, e.g. WHERE frequency = 'POPLATEK MESICNE'.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date the account was opened.
+    notes: Stored as a proper date type; some dates repeat across accounts, so it is not a unique key.
+    confidence: high
+    source: llm_draft
+joins:
+- column: district_id
+  references: district.district_id
+  confidence: high
+  source: schema
+metrics:
+- name: accounts_per_district
+  description: Number of accounts held in each district.
+  sql: SELECT district_id, COUNT(*) AS account_count FROM account GROUP BY district_id ORDER BY account_count
+    DESC
+  confidence: high
+  source: llm_draft
+- name: accounts_by_statement_frequency
+  description: Number of accounts per statement frequency.
+  sql: SELECT frequency, COUNT(*) AS account_count FROM account GROUP BY frequency ORDER BY account_count
+    DESC
+  confidence: high
+  source: llm_draft
+- name: accounts_opened_per_year
+  description: Number of accounts opened in each year.
+  sql: SELECT EXTRACT(YEAR FROM date) AS year, COUNT(*) AS accounts_opened FROM account GROUP BY year
+    ORDER BY year
+  confidence: high
+  source: llm_draft
+source: llm_draft

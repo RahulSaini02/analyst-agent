@@ -1,0 +1,261 @@
+database: european_football_2
+table: player_attributes
+description: Snapshots of FIFA-style player ratings over time. Each row is one player's overall rating,
+  potential, preferred foot, work rates and detailed skill attributes (mostly 0-100 scores) as of a given
+  date; a player has many rows, one per rating update.
+confidence: high
+columns:
+  id:
+    description: Surrogate primary key for this attribute snapshot row.
+    confidence: high
+    source: llm_draft
+  player_fifa_api_id:
+    description: Player identifier in the FIFA data source.
+    notes: Many rows per player; join to player.player_fifa_api_id.
+    confidence: high
+    source: llm_draft
+  player_api_id:
+    description: Player identifier used across this database (links to player.player_api_id).
+    notes: Many rows per player; filter to the latest date per player for current ratings.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date the attributes were recorded.
+    notes: Stored as text in 'YYYY-MM-DD 00:00:00' format; cast with date::timestamp or left(date,10)::date
+      for date logic.
+    confidence: high
+    source: llm_draft
+  overall_rating:
+    description: Player's overall rating at the snapshot date.
+    notes: Scale roughly 0-100; some rows are NULL.
+    confidence: high
+    source: llm_draft
+  potential:
+    description: Estimated maximum rating the player could reach.
+    notes: Same 0-100 scale as overall_rating; some rows are NULL.
+    confidence: high
+    source: llm_draft
+  preferred_foot:
+    description: Foot the player prefers to use.
+    values:
+      right: Right-footed
+      left: Left-footed
+    confidence: high
+    source: llm_draft
+  attacking_work_rate:
+    description: Player's tendency to take part in attacking play.
+    values:
+      high: High attacking work rate
+      medium: Medium attacking work rate
+      low: Low attacking work rate
+      None: No work rate recorded (placeholder string)
+    notes: Contains dirty fragments ('norm', 'le', 'y', 'stoc') that look like truncated or misplaced
+      values, not real categories; treat them as invalid. 'None' is a text string, not SQL NULL.
+    confidence: medium
+    source: llm_draft
+  defensive_work_rate:
+    description: Player's tendency to take part in defensive play.
+    values:
+      high: High defensive work rate
+      medium: Medium defensive work rate
+      low: Low defensive work rate
+    notes: Many invalid entries ('_0', 'o', 'ormal', 'es', 'ean', 'tocky') and numeric strings ('0'-'9');
+      only high/medium/low are meaningful. Stored as text, so filter to those three values before grouping.
+    confidence: medium
+    source: llm_draft
+  crossing:
+    description: Crossing skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  finishing:
+    description: Finishing (shot conversion) skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  heading_accuracy:
+    description: Heading accuracy skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  short_passing:
+    description: Short passing skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  volleys:
+    description: Volleys skill score.
+    notes: 0-100 scale; slightly more NULLs than the core attributes.
+    confidence: high
+    source: llm_draft
+  dribbling:
+    description: Dribbling skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  curve:
+    description: Curve (bending the ball) skill score.
+    notes: 0-100 scale; slightly more NULLs than the core attributes.
+    confidence: high
+    source: llm_draft
+  free_kick_accuracy:
+    description: Free kick accuracy skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  long_passing:
+    description: Long passing skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  ball_control:
+    description: Ball control skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  acceleration:
+    description: Acceleration score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  sprint_speed:
+    description: Top sprint speed score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  agility:
+    description: Agility score.
+    notes: 0-100 scale; slightly more NULLs than the core attributes.
+    confidence: high
+    source: llm_draft
+  reactions:
+    description: Reactions score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  balance:
+    description: Balance score.
+    notes: 0-100 scale; slightly more NULLs than the core attributes.
+    confidence: high
+    source: llm_draft
+  shot_power:
+    description: Shot power score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  jumping:
+    description: Jumping score.
+    notes: 0-100 scale; slightly more NULLs than the core attributes.
+    confidence: high
+    source: llm_draft
+  stamina:
+    description: Stamina score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  strength:
+    description: Physical strength score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  long_shots:
+    description: Long shots skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  aggression:
+    description: Aggression score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  interceptions:
+    description: Interceptions (defensive anticipation) score.
+    notes: 0-100 scale; a spike at 25 likely reflects a default/floor value for low-rated outfield attributes,
+      e.g. goalkeepers.
+    confidence: medium
+    source: llm_draft
+  positioning:
+    description: Attacking positioning score.
+    notes: 0-100 scale; a spike at 25 likely reflects a default/floor value.
+    confidence: medium
+    source: llm_draft
+  vision:
+    description: Vision (spotting passes) score.
+    notes: 0-100 scale; slightly more NULLs than the core attributes.
+    confidence: high
+    source: llm_draft
+  penalties:
+    description: Penalty-taking skill score.
+    notes: 0-100 scale.
+    confidence: high
+    source: llm_draft
+  marking:
+    description: Defensive marking score.
+    notes: 0-100 scale; heavy spike at 25 likely a default value.
+    confidence: medium
+    source: llm_draft
+  standing_tackle:
+    description: Standing tackle skill score.
+    notes: 0-100 scale; spike at 25 likely a default value.
+    confidence: medium
+    source: llm_draft
+  sliding_tackle:
+    description: Sliding tackle skill score.
+    notes: 0-100 scale; spike at 25 likely a default value; slightly more NULLs than the core attributes.
+    confidence: medium
+    source: llm_draft
+  gk_diving:
+    description: Goalkeeper diving score.
+    notes: 0-100 scale; outfield players typically score low (single digits to teens).
+    confidence: high
+    source: llm_draft
+  gk_handling:
+    description: Goalkeeper handling score.
+    notes: 0-100 scale; outfield players typically score low.
+    confidence: high
+    source: llm_draft
+  gk_kicking:
+    description: Goalkeeper kicking score.
+    notes: 0-100 scale; outfield players typically score low.
+    confidence: high
+    source: llm_draft
+  gk_positioning:
+    description: Goalkeeper positioning score.
+    notes: 0-100 scale; outfield players typically score low.
+    confidence: high
+    source: llm_draft
+  gk_reflexes:
+    description: Goalkeeper reflexes score.
+    notes: 0-100 scale; outfield players typically score low.
+    confidence: high
+    source: llm_draft
+joins:
+- column: player_api_id
+  references: player.player_api_id
+  confidence: high
+  source: schema
+- column: player_fifa_api_id
+  references: player.player_fifa_api_id
+  confidence: high
+  source: schema
+metrics:
+- name: latest_overall_rating_per_player
+  description: Each player's most recent overall rating and potential.
+  sql: SELECT DISTINCT ON (player_api_id) player_api_id, date, overall_rating, potential FROM player_attributes
+    ORDER BY player_api_id, date DESC
+  confidence: high
+  source: llm_draft
+- name: avg_overall_rating_by_year
+  description: Average overall rating of rated snapshots per calendar year.
+  sql: SELECT left(date, 4) AS year, ROUND(AVG(overall_rating), 2) AS avg_overall_rating FROM player_attributes
+    WHERE overall_rating IS NOT NULL GROUP BY left(date, 4) ORDER BY year
+  confidence: high
+  source: llm_draft
+- name: preferred_foot_share
+  description: Share of players' latest snapshot by preferred foot.
+  sql: SELECT preferred_foot, COUNT(*) AS players, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2)
+    AS pct FROM (SELECT DISTINCT ON (player_api_id) player_api_id, preferred_foot FROM player_attributes
+    ORDER BY player_api_id, date DESC) t WHERE preferred_foot IS NOT NULL GROUP BY preferred_foot
+  confidence: medium
+  source: llm_draft
+source: llm_draft

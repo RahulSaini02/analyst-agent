@@ -1,0 +1,55 @@
+database: card_games
+table: rulings
+description: 'Official rulings and clarifications for Magic: The Gathering cards. Each row is one dated
+  ruling text attached to a card via its uuid. A card can have many rulings, and the same ruling text
+  is repeated across every card it applies to.'
+confidence: high
+columns:
+  id:
+    description: Unique surrogate identifier for the ruling row.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date the ruling was issued or published.
+    notes: Stored as a true date type. Only 109 distinct dates, so many rulings share a publication date
+      (e.g. batch releases with new sets).
+    confidence: high
+    source: llm_draft
+  text:
+    description: The full text of the ruling or rules clarification.
+    notes: Free text. Identical generic rulings (e.g. about Adventure or Cycling) are duplicated for each
+      card they apply to, so counting rows overcounts distinct rulings; use COUNT(DISTINCT text) when
+      you want unique rulings. The profile shows only truncated previews, so full texts can be long.
+    confidence: high
+    source: llm_draft
+  uuid:
+    description: Identifier of the card the ruling applies to; matches cards.uuid.
+    notes: 'Not unique here: a card can have several rulings (up to ~27 in the profile). Join to cards
+      on uuid; this is a card-printing UUID, not a ruling id.'
+    confidence: high
+    source: llm_draft
+joins:
+- column: uuid
+  references: cards.uuid
+  confidence: high
+  source: schema
+metrics:
+- name: rulings_per_year
+  description: Number of ruling rows published per year.
+  sql: SELECT EXTRACT(YEAR FROM date) AS year, COUNT(*) AS ruling_rows FROM rulings GROUP BY 1 ORDER BY
+    1
+  confidence: high
+  source: llm_draft
+- name: cards_with_most_rulings
+  description: Top 20 card names by number of rulings attached.
+  sql: SELECT c.name, COUNT(*) AS ruling_count FROM rulings r JOIN cards c ON c.uuid = r.uuid GROUP BY
+    c.name ORDER BY ruling_count DESC LIMIT 20
+  confidence: medium
+  source: llm_draft
+- name: distinct_rulings_and_cards_covered
+  description: Count of unique ruling texts and of distinct card uuids that have at least one ruling.
+  sql: SELECT COUNT(DISTINCT text) AS distinct_ruling_texts, COUNT(DISTINCT uuid) AS cards_with_rulings
+    FROM rulings
+  confidence: high
+  source: llm_draft
+source: llm_draft

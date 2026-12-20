@@ -1,0 +1,54 @@
+database: european_football_2
+table: team
+description: One row per football (soccer) club appearing in the European football match data. It maps
+  each club's identifiers to its full and abbreviated names, and links to match (home/away team api ids)
+  and team_attributes via team_api_id.
+confidence: high
+columns:
+  id:
+    description: Surrogate primary key for the team row, unique per row.
+    notes: Not the id used in other tables; join to match and team_attributes through team_api_id instead.
+    confidence: high
+    source: llm_draft
+  team_api_id:
+    description: Provider API identifier for the team; the key referenced by match.home_team_api_id /
+      away_team_api_id and team_attributes.team_api_id.
+    confidence: high
+    source: llm_draft
+  team_fifa_api_id:
+    description: The team's identifier in the FIFA game data, used to link to team_attributes.team_fifa_api_id.
+    notes: About 3.7% of teams have NULL. A few values are shared by two teams (e.g. 111560, 111429, 301),
+      so it is not a reliable unique key; prefer team_api_id.
+    confidence: medium
+    source: llm_draft
+  team_long_name:
+    description: Full name of the club.
+    notes: Contains non-ASCII characters. A few names appear twice (Polonia Bytom, Royal Excel Mouscron,
+      Widzew Łódź) under different team_api_id values, so grouping by name can merge distinct rows.
+    confidence: high
+    source: llm_draft
+  team_short_name:
+    description: Short abbreviation of the club name, typically three letters.
+    notes: 'Not unique: many abbreviations are shared by several teams (e.g. BEL, GEN, GRA, MON, POR,
+      VAL appear 3 times). Do not use as a key. The ''NAN'' values are probably a genuine abbreviation
+      (e.g. for Nancy) rather than missing data, so verify before treating them as NULL.'
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: team_count
+  description: Total number of teams in the table.
+  sql: SELECT COUNT(*) AS team_count FROM team;
+  confidence: high
+  source: llm_draft
+- name: teams_missing_fifa_id
+  description: Number of teams without a FIFA API identifier.
+  sql: SELECT COUNT(*) AS teams_missing_fifa_id FROM team WHERE team_fifa_api_id IS NULL;
+  confidence: high
+  source: llm_draft
+- name: home_goals_per_team
+  description: Total home goals scored by each team across all matches.
+  sql: SELECT t.team_long_name, SUM(m.home_team_goal) AS home_goals FROM team t JOIN match m ON m.home_team_api_id
+    = t.team_api_id GROUP BY t.team_long_name ORDER BY home_goals DESC;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

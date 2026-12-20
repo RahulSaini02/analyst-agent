@@ -1,0 +1,76 @@
+database: formula_1
+table: drivers
+description: One row per Formula 1 driver in the historical dataset (840 drivers), with a short reference
+  name, optional permanent car number and three-letter code, name, date of birth, nationality and a Wikipedia
+  link. Joins to results, qualifying, laptimes, pitstops and driverstandings via driverid.
+confidence: high
+columns:
+  driverid:
+    description: Unique integer identifier for the driver; primary key referenced by results, qualifying,
+      laptimes, pitstops and driverstandings.
+    confidence: high
+    source: llm_draft
+  driverref:
+    description: Unique lowercase text reference for the driver, typically the surname (with a forename
+      prefix to disambiguate some drivers).
+    confidence: high
+    source: llm_draft
+  number:
+    description: Permanent driver car number, only assigned to drivers in the recent era.
+    notes: About 96% of drivers have NULL here; use race-level car numbers in results or qualifying for
+      historical drivers instead.
+    confidence: medium
+    source: llm_draft
+  code:
+    description: Three-letter driver abbreviation as shown on timing screens (e.g. VER).
+    notes: 'About 90% NULL because codes exist only for recent drivers. Not strictly unique: BIA, MAG
+      and VER each appear twice, so do not use it as a join key.'
+    confidence: medium
+    source: llm_draft
+  forename:
+    description: Driver's given name.
+    confidence: high
+    source: llm_draft
+  surname:
+    description: Driver's family name.
+    notes: Not unique (e.g. several Taylors); may contain accented characters.
+    confidence: high
+    source: llm_draft
+  dob:
+    description: Driver's date of birth.
+    notes: Stored as a proper date type; one driver has a NULL date of birth.
+    confidence: high
+    source: llm_draft
+  nationality:
+    description: Driver's nationality as an English demonym (41 distinct values).
+    notes: This is a nationality label, not a country name, so it does not match circuits.country directly.
+      Values like 'British' and 'American' are the most common.
+    confidence: high
+    source: llm_draft
+  url:
+    description: Wikipedia page URL for the driver.
+    notes: One row contains an empty string '' instead of NULL as a placeholder for a missing URL; filter
+      with NULLIF(url, '') when needed.
+    confidence: high
+    source: llm_draft
+metrics:
+- name: drivers_by_nationality
+  description: Number of drivers per nationality, most common first.
+  sql: SELECT nationality, COUNT(*) AS driver_count FROM drivers GROUP BY nationality ORDER BY driver_count
+    DESC
+  confidence: high
+  source: llm_draft
+- name: driver_race_starts
+  description: Number of race results recorded per driver, most active first.
+  sql: SELECT d.driverid, d.forename, d.surname, COUNT(r.resultid) AS race_entries FROM drivers d JOIN
+    results r ON r.driverid = d.driverid GROUP BY d.driverid, d.forename, d.surname ORDER BY race_entries
+    DESC
+  confidence: medium
+  source: llm_draft
+- name: drivers_by_birth_decade
+  description: Number of drivers born in each decade.
+  sql: SELECT (EXTRACT(YEAR FROM dob)::int / 10) * 10 AS birth_decade, COUNT(*) AS driver_count FROM drivers
+    WHERE dob IS NOT NULL GROUP BY birth_decade ORDER BY birth_decade
+  confidence: high
+  source: llm_draft
+source: llm_draft

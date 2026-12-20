@@ -1,0 +1,71 @@
+database: financial
+table: loan
+description: One row per loan granted to a bank account (682 loans, one loan per account). Records when
+  the loan was granted, the amount, the term, the monthly installment and the repayment status.
+confidence: high
+columns:
+  loan_id:
+    description: Unique identifier of the loan (primary key).
+    confidence: high
+    source: llm_draft
+  account_id:
+    description: Account the loan was granted to; references account.account_id. Unique in this table.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date the loan was granted.
+    notes: Stored as a proper date type.
+    confidence: high
+    source: llm_draft
+  amount:
+    description: Total amount of the loan.
+    notes: Currency is not stated in the data; likely Czech crowns (the dataset is a Czech bank).
+    confidence: medium
+    source: llm_draft
+  duration:
+    description: Loan term in months.
+    notes: 'Only five values occur: 12, 24, 36, 48, 60.'
+    confidence: high
+    source: llm_draft
+  payments:
+    description: Monthly installment amount.
+    notes: Stored as real (floating point) although values look like whole numbers; amount / duration
+      approximates it.
+    confidence: medium
+    source: llm_draft
+  status:
+    description: Repayment status of the loan.
+    values:
+      A: contract finished, no problems
+      B: contract finished, loan not paid
+      C: running contract, OK so far
+      D: running contract, client in debt
+    notes: Meanings of A-D come from the published documentation of this dataset, not from the profile
+      itself. A and C are good standing, B and D are bad.
+    confidence: high
+    source: human_approved
+joins:
+- column: account_id
+  references: account.account_id
+  confidence: high
+  source: schema
+metrics:
+- name: total_loan_amount_by_status
+  description: Number of loans and total amount lent, per repayment status.
+  sql: SELECT status, COUNT(*) AS loans, SUM(amount) AS total_amount FROM loan GROUP BY status ORDER BY
+    status
+  confidence: medium
+  source: llm_draft
+- name: average_loan_by_duration
+  description: Average loan amount and monthly installment for each loan term.
+  sql: SELECT duration, COUNT(*) AS loans, AVG(amount) AS avg_amount, AVG(payments) AS avg_monthly_payment
+    FROM loan GROUP BY duration ORDER BY duration
+  confidence: medium
+  source: llm_draft
+- name: bad_loan_rate
+  description: Share of loans in a bad status (B or D), by year granted.
+  sql: SELECT EXTRACT(YEAR FROM date) AS year, COUNT(*) AS loans, AVG(CASE WHEN status IN ('B','D') THEN
+    1.0 ELSE 0 END) AS bad_rate FROM loan GROUP BY 1 ORDER BY 1
+  confidence: high
+  source: human_approved
+source: llm_draft

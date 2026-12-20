@@ -1,0 +1,69 @@
+database: financial
+table: order
+description: Standing payment orders placed from a bank account to a recipient account at another bank.
+  Each row is one order, with its destination bank and account, amount, and payment purpose.
+confidence: high
+columns:
+  order_id:
+    description: Unique identifier of the payment order (primary key).
+    confidence: high
+    source: llm_draft
+  account_id:
+    description: Account issuing the order; refers to account.account_id.
+    notes: An account can have several orders (up to 5 seen).
+    confidence: high
+    source: llm_draft
+  bank_to:
+    description: Anonymised two-letter code of the recipient's bank.
+    notes: 13 distinct codes, each used by roughly equal numbers of orders; the codes carry no readable
+      bank name.
+    confidence: medium
+    source: llm_draft
+  account_to:
+    description: Recipient's account number at the destination bank.
+    notes: Not a key into the account table (it belongs to another bank). A few numbers appear twice.
+    confidence: medium
+    source: llm_draft
+  amount:
+    description: Amount of the payment order, presumably in Czech crowns.
+    notes: Stored as real with decimals (e.g. 2306.8); the currency is not stated in the data.
+    confidence: medium
+    source: llm_draft
+  k_symbol:
+    description: Payment purpose (characterization) of the order.
+    values:
+      SIPO: household payment
+      UVER: loan payment
+      POJISTNE: insurance payment
+      LEASING: leasing payment
+      ? ''
+      : no purpose specified
+    notes: Missing purpose is stored as an empty string, not NULL (about 21% of rows). Use k_symbol =
+      '' rather than IS NULL, or NULLIF(k_symbol, '').
+    confidence: medium
+    source: llm_draft
+joins:
+- column: account_id
+  references: account.account_id
+  confidence: high
+  source: schema
+metrics:
+- name: total_order_amount_by_purpose
+  description: Total and average standing-order amount per payment purpose.
+  sql: SELECT NULLIF(k_symbol, '') AS purpose, COUNT(*) AS orders, SUM(amount) AS total_amount, AVG(amount)
+    AS avg_amount FROM "order" GROUP BY NULLIF(k_symbol, '') ORDER BY total_amount DESC
+  confidence: medium
+  source: llm_draft
+- name: orders_per_account
+  description: Number of standing orders and their total amount for each account.
+  sql: SELECT account_id, COUNT(*) AS orders, SUM(amount) AS total_amount FROM "order" GROUP BY account_id
+    ORDER BY orders DESC
+  confidence: high
+  source: llm_draft
+- name: orders_by_destination_bank
+  description: Order count and total amount per recipient bank code.
+  sql: SELECT bank_to, COUNT(*) AS orders, SUM(amount) AS total_amount FROM "order" GROUP BY bank_to ORDER
+    BY total_amount DESC
+  confidence: high
+  source: llm_draft
+source: llm_draft

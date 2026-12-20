@@ -1,0 +1,43 @@
+database: toxicology
+table: molecule
+description: One row per molecule in the toxicology dataset (343 molecules), with a binary label for the
+  molecule's toxicity class (likely carcinogenicity). Atoms and bonds of each molecule are in the atom
+  and bond tables, linked through molecule_id.
+confidence: medium
+columns:
+  molecule_id:
+    description: Unique identifier of the molecule (primary key), formatted as 'TR' followed by a number;
+      referenced by atom.molecule_id and bond.molecule_id.
+    notes: IDs are not contiguous (e.g. TR003 and TR005 are absent), so do not assume a 0..342 sequence.
+    confidence: high
+    source: llm_draft
+  label:
+    description: Toxicity classification label for the molecule, '+' or '-'.
+    values:
+      +: 'Positive: molecule is labelled toxic/carcinogenic'
+      '-': 'Negative: molecule is labelled not toxic/carcinogenic'
+    notes: 'The profile flags ''-'' as a placeholder for missing data, but this is a false positive: ''-''
+      is a genuine negative class label (191 rows), not a null. Filter with label = ''-'' or label = ''+'';
+      quote the values as strings. The exact meaning of ''+'' (toxic vs. carcinogenic) is inferred from
+      the database name.'
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: positive_molecule_rate
+  description: Share of molecules labelled '+'.
+  sql: SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE label = '+') / COUNT(*), 2) AS pct_positive FROM molecule;
+  confidence: medium
+  source: llm_draft
+- name: molecules_per_label
+  description: Number of molecules in each label class.
+  sql: SELECT label, COUNT(*) AS molecule_count FROM molecule GROUP BY label ORDER BY molecule_count DESC;
+  confidence: high
+  source: llm_draft
+- name: avg_atoms_per_molecule_by_label
+  description: Average number of atoms per molecule for each label class.
+  sql: SELECT m.label, ROUND(AVG(a.atom_count), 2) AS avg_atoms FROM molecule m JOIN (SELECT molecule_id,
+    COUNT(*) AS atom_count FROM atom GROUP BY molecule_id) a ON a.molecule_id = m.molecule_id GROUP BY
+    m.label;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

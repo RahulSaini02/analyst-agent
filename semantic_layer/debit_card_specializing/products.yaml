@@ -1,0 +1,40 @@
+database: debit_card_specializing
+table: products
+description: Lookup table of products and services that can be purchased at gas stations, one row per
+  product with a numeric ID and a free-text description. Descriptions are mixed Czech, Slovak and English.
+  productid links to transactions_1k.productid.
+confidence: high
+columns:
+  productid:
+    description: Unique identifier of the product; primary key, used to join to transactions_1k.productid.
+    confidence: high
+    source: llm_draft
+  description:
+    description: Short free-text name of the product or service (fuel, oil, fees, shop goods, etc.), mostly
+      in Czech or Slovak with some English.
+    notes: Not unique (529 distinct among 591 rows), so different productids can share the same description;
+      do not use it as a key. Casing is inconsistent and a couple of values have leading/trailing whitespace,
+      so use TRIM() and LOWER() when matching or grouping. Language varies, so a single concept can appear
+      under several spellings (e.g. 'Service charge' vs 'Servisní poplatek').
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: product_count
+  description: Total number of products in the catalog.
+  sql: SELECT COUNT(*) AS product_count FROM products;
+  confidence: high
+  source: llm_draft
+- name: transactions_per_product
+  description: Number of transactions for each product, most used first.
+  sql: SELECT p.productid, TRIM(p.description) AS description, COUNT(t.transactionid) AS transaction_count
+    FROM products p LEFT JOIN transactions_1k t ON t.productid = p.productid GROUP BY p.productid, TRIM(p.description)
+    ORDER BY transaction_count DESC;
+  confidence: medium
+  source: llm_draft
+- name: duplicate_descriptions
+  description: Descriptions (case/whitespace-insensitive) shared by more than one productid.
+  sql: SELECT LOWER(TRIM(description)) AS description_norm, COUNT(*) AS product_count FROM products GROUP
+    BY LOWER(TRIM(description)) HAVING COUNT(*) > 1 ORDER BY product_count DESC;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

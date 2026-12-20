@@ -1,0 +1,80 @@
+database: student_club
+table: budget
+description: 'Budget lines for student club events: each row allocates an amount to one spending category
+  for one event, and tracks how much of it has been spent and what remains. Each event has up to several
+  category lines (52 lines across 23 events).'
+confidence: medium
+columns:
+  budget_id:
+    description: Unique identifier of the budget line (primary key).
+    notes: Opaque text id (Airtable-style 'rec...'), not numeric.
+    confidence: high
+    source: llm_draft
+  category:
+    description: What the budgeted money is for.
+    values:
+      Food: Food and refreshments
+      Advertisement: Advertising and promotion
+      Parking: Parking costs
+      Speaker Gifts: Gifts for speakers
+      Club T-Shirts: Club t-shirts
+    confidence: high
+    source: llm_draft
+  spent:
+    description: Amount already spent against this budget line.
+    notes: Currency units are not stated (presumably dollars). 28 of 52 rows are 0, meaning nothing spent
+      yet. Likely corresponds to the sum of expense.cost for this line, but verify before relying on it.
+    confidence: medium
+    source: llm_draft
+  remaining:
+    description: Budget left on this line, apparently amount minus spent.
+    notes: Can be negative (e.g. -0.2) when a line is overspent.
+    confidence: medium
+    source: llm_draft
+  amount:
+    description: Total amount allocated to this budget line.
+    notes: Integer; only 9 distinct values, mostly standard allocations (150, 10, 20, 25, 55, 75).
+    confidence: medium
+    source: llm_draft
+  event_status:
+    description: Status of the linked event at the time of budgeting, repeated on each budget line.
+    values:
+      Open: Event is open
+      Closed: Event has finished or been closed
+      Planning: Event is still being planned
+    notes: Denormalized copy of the event's status; may not match event.status if one is updated without
+      the other.
+    confidence: medium
+    source: llm_draft
+  link_to_event:
+    description: The event this budget line belongs to.
+    notes: Foreign key to event.event_id. Several lines (up to 4) share the same event, one per category.
+    confidence: high
+    source: llm_draft
+joins:
+- column: link_to_event
+  references: event.event_id
+  confidence: high
+  source: schema
+metrics:
+- name: Budget utilization by category
+  description: Total allocated, spent and remaining per budget category, with percentage of allocation
+    spent.
+  sql: SELECT category, SUM(amount) AS total_budgeted, SUM(spent) AS total_spent, SUM(remaining) AS total_remaining,
+    ROUND((100.0 * SUM(spent) / NULLIF(SUM(amount), 0))::numeric, 1) AS pct_spent FROM budget GROUP BY
+    category ORDER BY total_budgeted DESC
+  confidence: medium
+  source: llm_draft
+- name: Overspent budget lines
+  description: Budget lines where spending exceeded the allocation.
+  sql: SELECT budget_id, category, link_to_event, amount, spent, remaining FROM budget WHERE remaining
+    < 0 ORDER BY remaining
+  confidence: medium
+  source: llm_draft
+- name: Budget per event
+  description: Total budgeted, spent and remaining for each event.
+  sql: SELECT link_to_event, SUM(amount) AS total_budgeted, SUM(spent) AS total_spent, SUM(remaining)
+    AS total_remaining FROM budget GROUP BY link_to_event ORDER BY total_budgeted DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

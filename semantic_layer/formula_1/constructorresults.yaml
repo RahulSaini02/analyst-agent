@@ -1,0 +1,64 @@
+database: formula_1
+table: constructorresults
+description: Points scored by each constructor (team) in each Formula 1 race. One row per constructor
+  per race, linking to races and constructors.
+confidence: high
+columns:
+  constructorresultsid:
+    description: Unique surrogate identifier for each constructor-result row.
+    confidence: high
+    source: llm_draft
+  raceid:
+    description: Identifier of the race, referencing races.raceid.
+    confidence: high
+    source: llm_draft
+  constructorid:
+    description: Identifier of the constructor (team), referencing constructors.constructorid.
+    confidence: high
+    source: llm_draft
+  points:
+    description: Points the constructor scored in that race.
+    notes: Stored as real, so fractional points are possible. Roughly 58% of rows are 0. To get season
+      totals, join to races on raceid and sum by year.
+    confidence: high
+    source: llm_draft
+  status:
+    description: Status flag for the result, almost always missing; 'D' appears on a handful of rows,
+      likely meaning disqualified.
+    values:
+      D: Probably disqualified (inferred; not documented in the data)
+    notes: About 99.85% NULL, so filtering on this column excludes nearly all rows. The meaning of 'D'
+      is a guess and should be verified.
+    confidence: low
+    source: llm_draft
+joins:
+- column: constructorid
+  references: constructors.constructorid
+  confidence: high
+  source: schema
+- column: raceid
+  references: races.raceid
+  confidence: high
+  source: schema
+metrics:
+- name: total_points_by_constructor
+  description: Total points scored by each constructor across all races in the table.
+  sql: SELECT c.name AS constructor, SUM(cr.points) AS total_points FROM constructorresults cr JOIN constructors
+    c ON c.constructorid = cr.constructorid GROUP BY c.name ORDER BY total_points DESC
+  confidence: high
+  source: llm_draft
+- name: constructor_points_by_season
+  description: Total points per constructor for each season.
+  sql: SELECT r.year, c.name AS constructor, SUM(cr.points) AS season_points FROM constructorresults cr
+    JOIN races r ON r.raceid = cr.raceid JOIN constructors c ON c.constructorid = cr.constructorid GROUP
+    BY r.year, c.name ORDER BY r.year, season_points DESC
+  confidence: high
+  source: llm_draft
+- name: scoring_race_rate_by_constructor
+  description: Share of races in which each constructor scored at least one point.
+  sql: SELECT c.name AS constructor, AVG(CASE WHEN cr.points > 0 THEN 1.0 ELSE 0 END) AS scoring_rate
+    FROM constructorresults cr JOIN constructors c ON c.constructorid = cr.constructorid GROUP BY c.name
+    ORDER BY scoring_rate DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

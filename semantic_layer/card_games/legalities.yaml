@@ -1,0 +1,58 @@
+database: card_games
+table: legalities
+description: 'Per-format legality of Magic: The Gathering cards. Each row says whether one card (identified
+  by uuid) is Legal, Banned or Restricted in one play format. A card appears at most once per format it
+  has a ruling in, so a card has up to 15 rows.'
+confidence: high
+columns:
+  id:
+    description: Surrogate primary key for the legality row.
+    confidence: high
+    source: llm_draft
+  format:
+    description: Name of the play format (e.g. commander, modern, pauper) the status applies to.
+    notes: 15 distinct formats, stored in lowercase. Row counts differ by format because cards are only
+      listed for formats in which they have a ruling. Not every card has a row for every format, so absence
+      of a row is not the same as illegal.
+    confidence: high
+    source: llm_draft
+  status:
+    description: Legality of the card in that format.
+    values:
+      Legal: Card may be played freely in the format.
+      Banned: Card may not be played in the format.
+      Restricted: Card is limited to a single copy per deck (applies to formats such as vintage).
+    notes: Capitalized values. Only three values appear, and 'Legal' accounts for over 99% of rows, so
+      filter on Banned or Restricted for the interesting cases.
+    confidence: high
+    source: llm_draft
+  uuid:
+    description: Identifier of the card, matching the uuid column in the cards table.
+    notes: 'Not unique in this table: a card has one row per format, so use it to join to cards.uuid and
+      count distinct uuids when counting cards.'
+    confidence: high
+    source: llm_draft
+joins:
+- column: uuid
+  references: cards.uuid
+  confidence: high
+  source: schema
+metrics:
+- name: banned_cards_per_format
+  description: Number of distinct cards banned in each format.
+  sql: SELECT format, COUNT(DISTINCT uuid) AS banned_cards FROM legalities WHERE status = 'Banned' GROUP
+    BY format ORDER BY banned_cards DESC;
+  confidence: high
+  source: llm_draft
+- name: status_share_per_format
+  description: Row count of each legality status within each format.
+  sql: SELECT format, status, COUNT(*) AS n FROM legalities GROUP BY format, status ORDER BY format, status;
+  confidence: high
+  source: llm_draft
+- name: restricted_cards
+  description: Names of cards that are restricted in any format, with the format.
+  sql: SELECT c.name, l.format FROM legalities l JOIN cards c ON c.uuid = l.uuid WHERE l.status = 'Restricted'
+    ORDER BY l.format, c.name;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

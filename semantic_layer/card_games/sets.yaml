@@ -1,0 +1,157 @@
+database: card_games
+table: sets
+description: 'One row per Magic: The Gathering set or product release (expansions, core sets, promos,
+  Commander products, boxes, etc.), with release date, size, parent/block relationships and identifiers
+  for external marketplaces. Primary key is id; code is the unique set code that cards.setcode refers
+  to.'
+confidence: high
+columns:
+  id:
+    description: Surrogate integer primary key for the set row.
+    confidence: high
+    source: llm_draft
+  basesetsize:
+    description: Number of cards in the main (base) portion of the set, excluding extras such as bonus
+      or promo cards.
+    confidence: high
+    source: llm_draft
+  block:
+    description: Name of the block or product line the set belongs to (e.g. Core Set, Commander, Theros);
+      null for sets with no block.
+    notes: About half of rows are NULL; filter or use COALESCE when grouping by block.
+    confidence: high
+    source: llm_draft
+  booster:
+    description: Booster pack composition (card slot counts and sheet weights) for the set, stored as
+      a Python-dict-style string.
+    notes: Text with single quotes, not valid JSON, so it cannot be cast directly with ::json; mostly
+      NULL (about 75%).
+    confidence: medium
+    source: llm_draft
+  code:
+    description: Unique short set code (e.g. 10E, ZNR), used to link to cards.setcode and set_translations.setcode.
+    confidence: high
+    source: llm_draft
+  isfoilonly:
+    description: Whether the set is only available in foil.
+    values:
+      '0': not foil-only
+      '1': foil-only
+    confidence: high
+    source: llm_draft
+  isforeignonly:
+    description: Whether the set was released only in foreign (non-English) languages.
+    values:
+      '0': not foreign-only
+      '1': foreign-only
+    confidence: high
+    source: llm_draft
+  isnonfoilonly:
+    description: Whether the set is only available in non-foil.
+    values:
+      '0': not non-foil-only
+      '1': non-foil-only
+    confidence: high
+    source: llm_draft
+  isonlineonly:
+    description: Whether the set exists only online (e.g. MTG Online or Arena).
+    values:
+      '0': available in paper
+      '1': online only
+    confidence: high
+    source: llm_draft
+  ispartialpreview:
+    description: Whether the set data is only a partial preview of a not-yet-fully-revealed set.
+    values:
+      '0': complete set data
+      '1': partial preview
+    confidence: high
+    source: llm_draft
+  keyrunecode:
+    description: Code identifying the set's symbol icon in the Keyrune icon font.
+    notes: The value DEFAULT is a placeholder for sets with no specific icon; it is not a real set icon.
+    confidence: medium
+    source: llm_draft
+  mcmid:
+    description: Cardmarket (MKM) numeric identifier for the set.
+    notes: Null for about 64% of sets.
+    confidence: high
+    source: llm_draft
+  mcmidextras:
+    description: Cardmarket identifier for the companion 'extras' product of the set.
+    notes: Almost always NULL (about 98%).
+    confidence: medium
+    source: llm_draft
+  mcmname:
+    description: Name of the set as listed on Cardmarket.
+    notes: May differ from the name column; null when no Cardmarket listing.
+    confidence: high
+    source: llm_draft
+  mtgocode:
+    description: 'Set code used on Magic: The Gathering Online.'
+    notes: Null for about 71% of sets; can differ from code.
+    confidence: high
+    source: llm_draft
+  name:
+    description: Full name of the set.
+    confidence: high
+    source: llm_draft
+  parentcode:
+    description: Code of the parent set for sets that are sub-products (e.g. promos, tokens, commander
+      extras) of another set; refers to sets.code.
+    notes: NULL for top-level sets (about 72% of rows); self-join on code to get the parent.
+    confidence: high
+    source: llm_draft
+  releasedate:
+    description: Release date of the set.
+    notes: Many older sets use a placeholder of January 1st of the year (e.g. 2006-01-01), so day-level
+      precision is unreliable.
+    confidence: medium
+    source: llm_draft
+  tcgplayergroupid:
+    description: TCGplayer numeric group identifier for the set.
+    notes: Null for about 53% of sets; the value 62 is shared by 21 sets, so it is not unique.
+    confidence: medium
+    source: llm_draft
+  totalsetsize:
+    description: Total number of cards in the set including extras such as bonus, promo or variant cards;
+      greater than or equal to basesetsize.
+    confidence: high
+    source: llm_draft
+  type:
+    description: Category of the set product.
+    values:
+      promo: promotional cards
+      expansion: regular expansion set
+      memorabilia: memorabilia products
+      box: box set product
+      duel_deck: Duel Deck product
+      core: core set
+      masters: Masters reprint set
+      starter: starter product
+      commander: Commander product
+      from_the_vault: From the Vault product
+      masterpiece: masterpiece special-card series
+      planechase: Planechase product
+      premium_deck: Premium Deck Series
+    notes: 20 distinct values exist; only the most frequent or sampled ones are mapped here.
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: sets_per_type
+  description: Number of sets by set type.
+  sql: SELECT type, COUNT(*) AS set_count FROM sets GROUP BY type ORDER BY set_count DESC
+  confidence: high
+  source: llm_draft
+- name: sets_released_per_year
+  description: Number of sets released per calendar year.
+  sql: SELECT EXTRACT(YEAR FROM releasedate) AS release_year, COUNT(*) AS set_count FROM sets GROUP BY
+    release_year ORDER BY release_year
+  confidence: high
+  source: llm_draft
+- name: avg_base_set_size_by_type
+  description: Average base set size per set type.
+  sql: SELECT type, AVG(basesetsize) AS avg_base_size FROM sets GROUP BY type ORDER BY avg_base_size DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

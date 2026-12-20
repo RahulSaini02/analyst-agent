@@ -1,0 +1,59 @@
+database: card_games
+table: set_translations
+description: 'Translations of Magic: The Gathering set names into 10 languages. Each row is one set (setcode)
+  in one language, so each set appears up to 10 times (121 sets).'
+confidence: high
+columns:
+  id:
+    description: Unique integer identifier for each translation row.
+    confidence: high
+    source: llm_draft
+  language:
+    description: Language of the translated set name.
+    values:
+      Chinese Simplified: Simplified Chinese
+      Chinese Traditional: Traditional Chinese
+      French: French
+      German: German
+      Italian: Italian
+      Japanese: Japanese
+      Korean: Korean
+      Portuguese (Brazil): Brazilian Portuguese
+      Russian: Russian
+      Spanish: Spanish
+    notes: Language names are full English words, not ISO codes. Portuguese is stored as 'Portuguese (Brazil)',
+      including the parentheses.
+    confidence: high
+    source: llm_draft
+  setcode:
+    description: Code of the set being translated; matches the code of the set in the sets table (and
+      setcode in cards).
+    notes: Join to sets.code to get the original English set name and release details.
+    confidence: high
+    source: llm_draft
+  translation:
+    description: The set's name in the given language.
+    notes: About 19% of rows are NULL, meaning no translation exists for that set in that language, so
+      filter with translation IS NOT NULL when listing names. Some sets keep the English name even in
+      non-English rows (e.g. 'Coldsnap'), so a value is not guaranteed to be in the row's language.
+    confidence: medium
+    source: llm_draft
+joins:
+- column: setcode
+  references: sets.code
+  confidence: high
+  source: schema
+metrics:
+- name: translated_sets_per_language
+  description: Number of sets that have a non-null translation, per language.
+  sql: SELECT language, COUNT(*) AS translated_sets FROM set_translations WHERE translation IS NOT NULL
+    GROUP BY language ORDER BY translated_sets DESC;
+  confidence: high
+  source: llm_draft
+- name: set_translation_coverage
+  description: Number of languages with a translation for each set.
+  sql: SELECT setcode, COUNT(translation) AS languages_translated FROM set_translations GROUP BY setcode
+    ORDER BY languages_translated DESC;
+  confidence: high
+  source: llm_draft
+source: llm_draft

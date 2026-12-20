@@ -1,0 +1,40 @@
+database: european_football_2
+table: country
+description: Lookup table of the 11 European countries covered by the football dataset. Each row is one
+  country; it is referenced by league.country_id and match.country_id.
+confidence: high
+columns:
+  id:
+    description: Unique identifier of the country, used as the key that league and match rows reference
+      through country_id.
+    notes: Ids are non-sequential (e.g. 1, 1729, 24558), so do not treat them as a contiguous range or
+      infer order from them. The id of a country is the same value as the id of its main league in this
+      dataset, but join on country_id rather than assuming that.
+    confidence: high
+    source: llm_draft
+  name:
+    description: English name of the country.
+    notes: One row per country, so name is unique and safe to use as a display label when joining from
+      league or match.
+    confidence: high
+    source: llm_draft
+metrics:
+- name: matches_per_country
+  description: Number of matches recorded for each country.
+  sql: SELECT c.name AS country, COUNT(m.id) AS matches FROM country c LEFT JOIN match m ON m.country_id
+    = c.id GROUP BY c.name ORDER BY matches DESC
+  confidence: high
+  source: llm_draft
+- name: average_goals_per_match_by_country
+  description: Average total goals (home plus away) per match for each country.
+  sql: SELECT c.name AS country, AVG(m.home_team_goal + m.away_team_goal) AS avg_goals_per_match FROM
+    country c JOIN match m ON m.country_id = c.id GROUP BY c.name ORDER BY avg_goals_per_match DESC
+  confidence: high
+  source: llm_draft
+- name: leagues_per_country
+  description: Number of leagues belonging to each country.
+  sql: SELECT c.name AS country, COUNT(l.id) AS leagues FROM country c LEFT JOIN league l ON l.country_id
+    = c.id GROUP BY c.name ORDER BY leagues DESC
+  confidence: high
+  source: llm_draft
+source: llm_draft

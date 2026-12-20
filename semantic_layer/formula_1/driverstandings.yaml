@@ -1,0 +1,70 @@
+database: formula_1
+table: driverstandings
+description: 'Formula 1 drivers'' championship standings: one row per driver per race, giving the driver''s
+  cumulative points, wins and championship position after that race.'
+confidence: high
+columns:
+  driverstandingsid:
+    description: Unique surrogate identifier for each standings row.
+    confidence: high
+    source: llm_draft
+  raceid:
+    description: The race after which these standings were calculated; joins to races.raceid.
+    confidence: high
+    source: llm_draft
+  driverid:
+    description: The driver this standings row belongs to; joins to drivers.driverid.
+    confidence: high
+    source: llm_draft
+  points:
+    description: Cumulative championship points the driver has in the season after this race.
+    notes: Stored as real, so fractional values (e.g. shared or half points) are possible. Points are
+      cumulative within a season, not per race. The sample values shown for this column look identical
+      to raceid/driverid samples, which may just be a profiling coincidence; verify with a quick query.
+    confidence: medium
+    source: llm_draft
+  position:
+    description: The driver's championship rank after this race (1 = leader).
+    notes: Numeric version of positiontext; prefer this column for sorting and filtering. Values go well
+      above the typical grid size (up to 108), because standings include all drivers who have scored or
+      entered.
+    confidence: high
+    source: llm_draft
+  positiontext:
+    description: The championship position as text, matching position.
+    notes: Numbers stored as text; cast to integer if you need numeric operations, or just use position
+      instead. Flagged as number_stored_as_text, which is accurate here.
+    confidence: high
+    source: llm_draft
+  wins:
+    description: Cumulative number of race wins the driver has in the season after this race.
+    notes: Cumulative within a season, not wins in that single race. Most rows are 0.
+    confidence: high
+    source: llm_draft
+joins:
+- column: driverid
+  references: drivers.driverid
+  confidence: high
+  source: schema
+- column: raceid
+  references: races.raceid
+  confidence: high
+  source: schema
+metrics:
+- name: season_champion_points
+  description: Final points of the top-ranked driver in each season, using the last race of each year.
+  sql: SELECT r.year, d.forename, d.surname, ds.points, ds.wins FROM driverstandings ds JOIN races r ON
+    r.raceid = ds.raceid JOIN drivers d ON d.driverid = ds.driverid WHERE ds.position = 1 AND r.round
+    = (SELECT MAX(r2.round) FROM races r2 WHERE r2.year = r.year) ORDER BY r.year;
+  confidence: medium
+  source: llm_draft
+- name: total_wins_by_driver
+  description: Total career race wins per driver, taking the maximum cumulative wins within each season
+    and summing across seasons.
+  sql: SELECT d.driverid, d.forename, d.surname, SUM(s.max_wins) AS career_wins FROM (SELECT ds.driverid,
+    r.year, MAX(ds.wins) AS max_wins FROM driverstandings ds JOIN races r ON r.raceid = ds.raceid GROUP
+    BY ds.driverid, r.year) s JOIN drivers d ON d.driverid = s.driverid GROUP BY d.driverid, d.forename,
+    d.surname ORDER BY career_wins DESC;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

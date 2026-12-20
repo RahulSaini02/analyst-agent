@@ -1,0 +1,510 @@
+database: card_games
+table: cards
+description: 'One row per printing of a Magic: The Gathering card (56,822 rows), with gameplay attributes
+  (cost, colors, types, power/toughness, rules text), print attributes (set, rarity, border, frame, finishes)
+  and external marketplace IDs. A card name appears once per printing, so use scryfallid/scryfalloracleid
+  or name to group printings. The uuid column links to foreign_data, legalities and rulings.'
+confidence: high
+columns:
+  id:
+    description: Surrogate integer primary key for the printing row.
+    confidence: high
+    source: llm_draft
+  artist:
+    description: Name of the illustrator of the card art.
+    confidence: high
+    source: llm_draft
+  asciiname:
+    description: ASCII-only version of the card name, filled only when the name has non-ASCII characters.
+    notes: Almost always NULL; use name for general lookups.
+    confidence: medium
+    source: llm_draft
+  availability:
+    description: Comma-separated platforms where this printing is available.
+    values:
+      paper: physical cards
+      mtgo: Magic Online
+      arena: MTG Arena
+      shandalar: Shandalar video game
+      dreamcast: Dreamcast video game
+    notes: Multi-valued text; use LIKE '%arena%' or string_to_array to filter by platform.
+    confidence: high
+    source: llm_draft
+  bordercolor:
+    description: Color of the card border.
+    values:
+      black: black border
+      white: white border
+      gold: gold border
+      silver: silver border
+      borderless: no border
+    confidence: high
+    source: llm_draft
+  cardkingdomfoilid:
+    description: Card Kingdom marketplace ID for the foil version of this printing.
+    notes: Numeric ID stored as text; cast to bigint to compare numerically. NULL when there is no foil
+      listing.
+    confidence: high
+    source: llm_draft
+  cardkingdomid:
+    description: Card Kingdom marketplace ID for the non-foil version of this printing.
+    notes: Numeric ID stored as text; cast before numeric use.
+    confidence: high
+    source: llm_draft
+  coloridentity:
+    description: Color identity of the card (colors in its cost and rules text), as comma-separated color
+      letters.
+    values:
+      W: white
+      U: blue
+      B: black
+      R: red
+      G: green
+    notes: Multi-color values are comma-separated letters (e.g. 'G,W'). NULL appears to mean colorless,
+      not unknown, but verify.
+    confidence: medium
+    source: llm_draft
+  colorindicator:
+    description: Color indicator shown on cards that have color without a mana cost, as comma-separated
+      color letters.
+    values:
+      W: white
+      U: blue
+      B: black
+      R: red
+      G: green
+    notes: NULL for the vast majority of cards.
+    confidence: high
+    source: llm_draft
+  colors:
+    description: Card's colors as comma-separated color letters.
+    values:
+      W: white
+      U: blue
+      B: black
+      R: red
+      G: green
+    notes: NULL most likely means colorless (e.g. artifacts, lands). Multi-color order is not always alphabetical
+      (e.g. 'U,G', 'W,R').
+    confidence: medium
+    source: llm_draft
+  convertedmanacost:
+    description: Total mana value (converted mana cost) of the card.
+    notes: Stored as real; a few joke cards have huge values such as 1e+06, which will skew averages.
+    confidence: high
+    source: llm_draft
+  dueldeck:
+    description: Which half ('a' or 'b') of a Duel Deck the card belongs to.
+    values:
+      a: first deck of the Duel Deck pair
+      b: second deck of the Duel Deck pair
+    notes: NULL for cards not in a Duel Deck.
+    confidence: high
+    source: llm_draft
+  edhrecrank:
+    description: Popularity rank of the card on EDHREC (lower is more popular).
+    notes: Rank is per card, so it repeats across printings of the same card. NULL if unranked.
+    confidence: medium
+    source: llm_draft
+  faceconvertedmanacost:
+    description: Mana value of this single face for multi-faced cards.
+    notes: NULL for single-faced cards.
+    confidence: high
+    source: llm_draft
+  facename:
+    description: Name of this face for multi-faced cards (split, transform, adventure, etc.).
+    notes: NULL for single-faced cards; name holds the combined name for multi-faced cards.
+    confidence: high
+    source: llm_draft
+  flavorname:
+    description: Alternate flavor name printed on the card (e.g. crossover sets).
+    notes: Almost always NULL.
+    confidence: high
+    source: llm_draft
+  flavortext:
+    description: Italic flavor text printed on the card.
+    notes: May contain newlines and attribution lines starting with an em dash.
+    confidence: high
+    source: llm_draft
+  frameeffects:
+    description: Comma-separated list of special frame effects applied to the card.
+    notes: Multi-valued text (e.g. 'legendary,extendedart'); use LIKE to filter.
+    confidence: high
+    source: llm_draft
+  frameversion:
+    description: Card frame generation (the year the frame style was introduced), or 'future'.
+    values:
+      '1993': original frame
+      '1997': 1997 frame
+      '2003': modern frame
+      '2015': 2015 frame
+      future: future-shifted frame
+    notes: Numeric-looking text; compare as strings or cast after excluding 'future'.
+    confidence: high
+    source: llm_draft
+  hand:
+    description: Hand size modifier for Vanguard cards.
+    notes: Signed integer stored as text; NULL for non-Vanguard cards.
+    confidence: high
+    source: llm_draft
+  hasalternativedecklimit:
+    description: 1 if the card can exceed the usual four-copy deck limit, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  hascontentwarning:
+    description: 1 if the card carries a content warning, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  hasfoil:
+    description: 1 if the printing exists in a foil finish, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  hasnonfoil:
+    description: 1 if the printing exists in a non-foil finish, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  isalternative:
+    description: 1 if this is an alternate version of the same card within the set, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: medium
+    source: llm_draft
+  isfullart:
+    description: 1 if the card has full-art treatment, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  isonlineonly:
+    description: 1 if the printing exists only online, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  isoversized:
+    description: 1 if the card is oversized, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  ispromo:
+    description: 1 if the printing is a promotional card, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  isreprint:
+    description: 1 if the card was printed before in another set, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  isreserved:
+    description: 1 if the card is on the Reserved List, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  isstarter:
+    description: 1 if the printing appears in a starter/intro product, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    notes: Flag semantics are inferred from the name; the 28% rate is high, so check before relying on
+      it.
+    confidence: low
+    source: llm_draft
+  isstoryspotlight:
+    description: 1 if the card is a story spotlight card, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  istextless:
+    description: 1 if the card has no rules text box, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  istimeshifted:
+    description: 1 if the printing is a time-shifted card, else 0.
+    values:
+      '0': 'no'
+      '1': 'yes'
+    confidence: high
+    source: llm_draft
+  keywords:
+    description: Comma-separated keyword abilities of the card.
+    notes: Multi-valued text; use LIKE or string_to_array to filter.
+    confidence: high
+    source: llm_draft
+  layout:
+    description: Physical/logical layout type of the card.
+    values:
+      normal: standard single-faced card
+      transform: double-faced card that transforms
+      modal_dfc: modal double-faced card
+      adventure: card with an adventure half
+      split: split card
+      planar: plane or phenomenon card
+      aftermath: aftermath split card
+      vanguard: Vanguard card
+      saga: saga card
+      flip: flip card
+      scheme: scheme card
+    notes: 15 distinct values; only those seen in the profile are listed.
+    confidence: high
+    source: llm_draft
+  leadershipskills:
+    description: Whether the card can be a commander in Brawl, Commander and Oathbreaker.
+    notes: 'Python-style dict string with single quotes and True/False, not valid JSON. Filter with LIKE,
+      e.g. LIKE ''%''''commander'''': True%''.'
+    confidence: high
+    source: llm_draft
+  life:
+    description: Life total modifier for Vanguard cards.
+    notes: Signed integer stored as text; NULL for non-Vanguard cards.
+    confidence: high
+    source: llm_draft
+  loyalty:
+    description: Starting loyalty of a planeswalker.
+    values:
+      X: variable loyalty
+      '*': loyalty defined by a rule on the card
+    notes: Text; mostly digits but includes 'X', '*' and '1d4+1'. Guard casts.
+    confidence: high
+    source: llm_draft
+  manacost:
+    description: Mana cost in brace notation, e.g. {2}{R}.
+    notes: Text symbols, not numeric; use convertedmanacost for numeric cost. NULL for lands and other
+      costless cards.
+    confidence: high
+    source: llm_draft
+  mcmid:
+    description: Cardmarket product ID for the printing.
+    notes: Numeric ID stored as text.
+    confidence: high
+    source: llm_draft
+  mcmmetaid:
+    description: Cardmarket meta ID grouping printings of the same card.
+    notes: Numeric ID stored as text; a few values are shared by hundreds of rows.
+    confidence: medium
+    source: llm_draft
+  mtgarenaid:
+    description: MTG Arena card ID.
+    notes: Numeric ID stored as text; NULL if not on Arena.
+    confidence: high
+    source: llm_draft
+  mtgjsonv4id:
+    description: MTGJSON v4 UUID for the printing.
+    confidence: high
+    source: llm_draft
+  mtgofoilid:
+    description: Magic Online ID for the foil version.
+    notes: Numeric ID stored as text.
+    confidence: high
+    source: llm_draft
+  mtgoid:
+    description: Magic Online ID for the non-foil version.
+    notes: Numeric ID stored as text.
+    confidence: high
+    source: llm_draft
+  multiverseid:
+    description: Gatherer multiverse ID of the printing.
+    notes: Numeric ID stored as text; NULL for cards not in Gatherer.
+    confidence: high
+    source: llm_draft
+  name:
+    description: Card name.
+    notes: Repeats across printings (e.g. basic lands appear hundreds of times). Multi-faced cards use
+      the combined name.
+    confidence: high
+    source: llm_draft
+  number:
+    description: Collector number of the card within its set.
+    notes: Text; mixes digits with letter prefixes/suffixes (e.g. 'A80', 'tvdl170') and mixed casing.
+      Do not cast to integer without a regex guard.
+    confidence: high
+    source: llm_draft
+  originalreleasedate:
+    description: Release date of the original printing for promo/reprint cards.
+    notes: Text in 'YYYY/M/D' form with non-padded month and day; parse with to_date(..., 'YYYY/FMMM/FMDD').
+      Mostly NULL.
+    confidence: medium
+    source: llm_draft
+  originaltext:
+    description: Rules text as originally printed on the card.
+    notes: Can differ from text because of later wording updates.
+    confidence: high
+    source: llm_draft
+  originaltype:
+    description: Type line as originally printed on the card.
+    notes: Old cards use different wording and hyphens (e.g. 'Enchant Creature', 'Creature - Merfolk');
+      use type for the current form.
+    confidence: high
+    source: llm_draft
+  otherfaceids:
+    description: UUIDs of the other faces of a multi-faced card.
+    notes: Comma-separated uuid values; NULL for single-faced cards.
+    confidence: high
+    source: llm_draft
+  power:
+    description: Creature power.
+    values:
+      '*': power set by a rule on the card
+      '?': unknown or placeholder value
+    notes: Text; includes '*', '2+*', '1.5' and '?'. Treat '?' as missing. Guard casts to numeric.
+    confidence: high
+    source: llm_draft
+  printings:
+    description: Comma-separated set codes in which this card has been printed.
+    notes: Multi-valued text; same for all printings of the same card.
+    confidence: high
+    source: llm_draft
+  promotypes:
+    description: Comma-separated promo categories of the printing.
+    notes: Multi-valued text; NULL for non-promo printings.
+    confidence: high
+    source: llm_draft
+  purchaseurls:
+    description: Purchase links by vendor (Card Kingdom, Cardmarket, TCGplayer, etc.).
+    notes: Python-style dict string with single quotes, not valid JSON.
+    confidence: high
+    source: llm_draft
+  rarity:
+    description: Rarity of the printing.
+    values:
+      common: common
+      uncommon: uncommon
+      rare: rare
+      mythic: mythic rare
+    confidence: high
+    source: llm_draft
+  scryfallid:
+    description: Scryfall ID of the printing.
+    notes: A few values repeat across rows, so it is not a perfect unique key.
+    confidence: medium
+    source: llm_draft
+  scryfallillustrationid:
+    description: Scryfall ID of the artwork; shared by printings using the same illustration.
+    confidence: high
+    source: llm_draft
+  scryfalloracleid:
+    description: Scryfall oracle ID identifying the card across all its printings.
+    notes: Use it to group printings of the same card.
+    confidence: high
+    source: llm_draft
+  setcode:
+    description: Code of the set this printing belongs to.
+    notes: Joins to sets.code.
+    confidence: high
+    source: llm_draft
+  side:
+    description: Face label for multi-faced cards.
+    values:
+      a: front face
+      b: back face
+      c: third face
+      d: fourth face
+      e: fifth face
+    notes: NULL for single-faced cards.
+    confidence: high
+    source: llm_draft
+  subtypes:
+    description: Comma-separated subtypes (creature types, land types, etc.).
+    notes: Multi-valued text; NULL when the card has none.
+    confidence: high
+    source: llm_draft
+  supertypes:
+    description: Comma-separated supertypes such as Legendary or Basic.
+    values:
+      Legendary: legendary card
+      Basic: basic land
+      Snow: snow card
+      World: world card
+      Host: host card
+      Ongoing: ongoing scheme
+    notes: Combinations appear as comma-separated text (e.g. 'Basic,Snow').
+    confidence: high
+    source: llm_draft
+  tcgplayerproductid:
+    description: TCGplayer product ID.
+    notes: Numeric ID stored as text.
+    confidence: high
+    source: llm_draft
+  text:
+    description: Current Oracle rules text of the card.
+    notes: May contain newlines and reminder text in parentheses.
+    confidence: high
+    source: llm_draft
+  toughness:
+    description: Creature toughness.
+    values:
+      '*': toughness set by a rule on the card
+      '?': unknown or placeholder value
+    notes: Text; includes '*', '2+*', '7-*' and '?'. Treat '?' as missing. Guard casts to numeric.
+    confidence: high
+    source: llm_draft
+  type:
+    description: Full current type line, e.g. 'Legendary Creature — Mutant'.
+    notes: Combines supertypes, types and subtypes in one string; use types/subtypes/supertypes for filtering.
+    confidence: high
+    source: llm_draft
+  types:
+    description: Comma-separated card types (Creature, Instant, Land, etc.).
+    notes: Multi-valued text; includes odd values such as 'Eaturecray' (a joke card).
+    confidence: high
+    source: llm_draft
+  uuid:
+    description: Unique identifier of the printing; join key to foreign_data, legalities and rulings.
+    confidence: high
+    source: llm_draft
+  variations:
+    description: Comma-separated UUIDs of variant printings of the same card in the same set.
+    notes: NULL when there are no variations.
+    confidence: high
+    source: llm_draft
+  watermark:
+    description: Watermark printed on the card, such as a guild, faction or set symbol.
+    notes: Set watermarks appear as 'set (CODE)'; otherwise a guild/faction name.
+    confidence: high
+    source: llm_draft
+metrics:
+- name: cards_by_rarity
+  description: Number of card printings per rarity.
+  sql: SELECT rarity, COUNT(*) AS printings FROM cards GROUP BY rarity ORDER BY printings DESC;
+  confidence: high
+  source: llm_draft
+- name: unique_cards
+  description: Number of distinct cards (by Oracle ID) versus total printings.
+  sql: SELECT COUNT(DISTINCT scryfalloracleid) AS unique_cards, COUNT(*) AS total_printings FROM cards;
+  confidence: high
+  source: llm_draft
+- name: avg_mana_value_by_color
+  description: Average converted mana cost per card color, excluding extreme joke-card values.
+  sql: SELECT colors, ROUND(AVG(convertedmanacost)::numeric, 2) AS avg_mana_value, COUNT(*) AS printings
+    FROM cards WHERE convertedmanacost < 100 GROUP BY colors ORDER BY printings DESC;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

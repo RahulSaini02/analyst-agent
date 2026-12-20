@@ -1,0 +1,59 @@
+database: financial
+table: disp
+description: Disposition table linking clients to bank accounts. Each row says that one client has a right
+  to operate one account, either as the account's owner or as an authorised user. It is the bridge between
+  client and account, and cards are issued against a disposition (card.disp_id).
+confidence: high
+columns:
+  disp_id:
+    description: Unique identifier of the disposition (one client-account relationship); primary key.
+    confidence: high
+    source: llm_draft
+  client_id:
+    description: Identifier of the client holding this disposition; references client.client_id.
+    notes: Unique in this table (5369 distinct values over 5369 rows), so each client has at most one
+      disposition.
+    confidence: high
+    source: llm_draft
+  account_id:
+    description: Identifier of the account the client may operate; references account.account_id.
+    notes: 'Not unique: an account can have two rows, typically one OWNER and one DISPONENT. Count distinct
+      account_id, not rows, to count accounts.'
+    confidence: high
+    source: llm_draft
+  type:
+    description: Role of the client on the account.
+    values:
+      OWNER: The account owner, who can issue permanent orders and ask for loans.
+      DISPONENT: An authorised user of the account who is not the owner.
+    notes: There are 4500 OWNER rows, equal to the number of distinct accounts, so every account has exactly
+      one OWNER. Filter on type = 'OWNER' to get one row per account. Values are uppercase.
+    confidence: high
+    source: llm_draft
+joins:
+- column: client_id
+  references: client.client_id
+  confidence: high
+  source: schema
+- column: account_id
+  references: account.account_id
+  confidence: high
+  source: schema
+metrics:
+- name: accounts_with_disponent
+  description: Number of accounts that have an authorised user besides the owner.
+  sql: SELECT COUNT(DISTINCT account_id) AS accounts_with_disponent FROM disp WHERE type = 'DISPONENT'
+  confidence: high
+  source: llm_draft
+- name: dispositions_by_type
+  description: Number of dispositions for each role.
+  sql: SELECT type, COUNT(*) AS dispositions FROM disp GROUP BY type
+  confidence: high
+  source: llm_draft
+- name: owners_per_district
+  description: Number of account owners in each district, based on the owner's client record.
+  sql: SELECT c.district_id, COUNT(*) AS owners FROM disp d JOIN client c ON c.client_id = d.client_id
+    WHERE d.type = 'OWNER' GROUP BY c.district_id ORDER BY owners DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

@@ -1,0 +1,52 @@
+database: toxicology
+table: bond
+description: One row per chemical bond between two atoms within a molecule, from a toxicology (carcinogenicity)
+  dataset. Each bond has an ID built from the molecule and the two atom numbers, and a bond type. Links
+  to molecule via molecule_id and to atoms through the connected table.
+confidence: high
+columns:
+  bond_id:
+    description: Unique identifier of the bond, formatted as <molecule_id>_<atom number>_<atom number>
+      (e.g. TR000_1_2).
+    notes: Primary key. The two numbers after the molecule id are atom numbers; join to connected.bond_id
+      to find the atoms at each end.
+    confidence: high
+    source: llm_draft
+  molecule_id:
+    description: Identifier of the molecule this bond belongs to; matches molecule.molecule_id.
+    confidence: high
+    source: llm_draft
+  bond_type:
+    description: Type of chemical bond, stored as a single-character symbol.
+    values:
+      '-': single bond
+      '=': double bond
+      '#': triple bond
+    notes: The '-' flagged as a placeholder null is a real value (single bond), not missing data; it is
+      the most common type. Filter with bond_type = '-' rather than IS NULL. Triple bonds are very rare
+      (5 rows).
+    confidence: high
+    source: llm_draft
+joins:
+- column: molecule_id
+  references: molecule.molecule_id
+  confidence: high
+  source: schema
+metrics:
+- name: bond_type_distribution
+  description: Number of bonds of each type across all molecules.
+  sql: SELECT bond_type, COUNT(*) AS bond_count FROM bond GROUP BY bond_type ORDER BY bond_count DESC
+  confidence: high
+  source: llm_draft
+- name: bonds_per_molecule
+  description: Number of bonds in each molecule.
+  sql: SELECT molecule_id, COUNT(*) AS bond_count FROM bond GROUP BY molecule_id ORDER BY bond_count DESC
+  confidence: high
+  source: llm_draft
+- name: double_bond_share_per_molecule
+  description: Fraction of each molecule's bonds that are double bonds.
+  sql: SELECT molecule_id, AVG(CASE WHEN bond_type = '=' THEN 1.0 ELSE 0.0 END) AS double_bond_share FROM
+    bond GROUP BY molecule_id ORDER BY double_bond_share DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

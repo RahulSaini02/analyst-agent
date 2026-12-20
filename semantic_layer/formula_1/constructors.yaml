@@ -1,0 +1,48 @@
+database: formula_1
+table: constructors
+description: One row per Formula 1 constructor (team) that has appeared in the championship, with its
+  reference slug, display name, nationality and a Wikipedia link.
+confidence: high
+columns:
+  constructorid:
+    description: Unique numeric identifier of the constructor; primary key referenced by results, qualifying,
+      constructorresults and constructorstandings.
+    confidence: high
+    source: llm_draft
+  constructorref:
+    description: Lowercase URL-style slug that uniquely identifies the constructor.
+    notes: Stable text key, useful for lookups instead of the display name.
+    confidence: high
+    source: llm_draft
+  name:
+    description: Display name of the constructor (team).
+    notes: Unique per row, but the same real-world team can appear under different names in different
+      eras (e.g. Lotus vs Lotus-Climax are separate rows).
+    confidence: high
+    source: llm_draft
+  nationality:
+    description: Nationality of the constructor, as an English demonym.
+    notes: Free-text demonym such as 'British' or 'American', not a country code; only 24 distinct values,
+      so grouping by it works well.
+    confidence: high
+    source: llm_draft
+  url:
+    description: Wikipedia page URL for the constructor.
+    notes: 'Not unique: several constructors share the same page (e.g. multiple Cooper entries), so do
+      not use it as a key.'
+    confidence: high
+    source: llm_draft
+metrics:
+- name: constructors_by_nationality
+  description: Number of constructors per nationality.
+  sql: SELECT nationality, COUNT(*) AS constructor_count FROM constructors GROUP BY nationality ORDER
+    BY constructor_count DESC;
+  confidence: high
+  source: llm_draft
+- name: constructor_race_wins
+  description: Total race wins (finishing position 1) per constructor.
+  sql: SELECT c.constructorid, c.name, COUNT(*) AS wins FROM constructors c JOIN results r ON r.constructorid
+    = c.constructorid WHERE r.positionorder = 1 GROUP BY c.constructorid, c.name ORDER BY wins DESC;
+  confidence: medium
+  source: llm_draft
+source: llm_draft

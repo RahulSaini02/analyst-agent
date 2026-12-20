@@ -1,0 +1,106 @@
+database: financial
+table: trans
+description: Bank account transactions (about 1.06M rows, 1993-1998) for 4,500 accounts. Each row is one
+  credit, debit or cash withdrawal with its amount, the resulting account balance, and optional details
+  about the transaction's purpose and counterparty. Column values are stored as Czech codes.
+confidence: high
+columns:
+  trans_id:
+    description: Unique identifier of the transaction (primary key).
+    confidence: high
+    source: llm_draft
+  account_id:
+    description: Identifier of the account the transaction belongs to; joins to account.account_id.
+    confidence: high
+    source: llm_draft
+  date:
+    description: Date the transaction was posted.
+    notes: Stored as a true date type. Many rows fall on month-end dates, likely from interest and fee
+      postings.
+    confidence: high
+    source: llm_draft
+  type:
+    description: 'Direction of the transaction: credit, debit or withdrawal.'
+    values:
+      PRIJEM: credit (money in)
+      VYDAJ: debit (money out)
+      VYBER: withdrawal
+    notes: 'Check how ''amount'' is signed or used before summing: it appears to be stored as a positive
+      number for both credits and debits, so filter or sign by ''type''.'
+    confidence: medium
+    source: llm_draft
+  operation:
+    description: Mode of the transaction (cash, bank transfer, card).
+    values:
+      VYBER: cash withdrawal
+      PREVOD NA UCET: remittance to another bank (outgoing transfer)
+      VKLAD: credit in cash (deposit)
+      PREVOD Z UCTU: collection from another bank (incoming transfer)
+      VYBER KARTOU: credit card withdrawal
+    notes: About 17% NULL, mostly rows that are interest, fees or similar postings with no operation.
+      Note that 'VYBER' appears in both 'type' and 'operation' with slightly different counts.
+    confidence: medium
+    source: llm_draft
+  amount:
+    description: Transaction amount in currency units.
+    notes: Stored as bigint (whole units). The value 15 is extremely common (144k rows), likely a fixed
+      fee or charge.
+    confidence: medium
+    source: llm_draft
+  balance:
+    description: Account balance after the transaction.
+    notes: Stored as bigint (whole units). Useful for the most recent balance per account via the latest
+      date/trans_id.
+    confidence: medium
+    source: llm_draft
+  k_symbol:
+    description: Characterization of the transaction's purpose (constant symbol).
+    values:
+      UROK: interest credited
+      SLUZBY: payment for statement/services
+      SIPO: household payment
+      DUCHOD: old-age pension
+      POJISTNE: insurance payment
+      UVER: loan payment
+      SANKC. UROK: sanction interest (for negative balance)
+    notes: Contains NULLs (about 46%) and also a blank placeholder ' ' (a single space, 53k rows); both
+      mean no symbol. Treat them together, e.g. NULLIF(TRIM(k_symbol), '').
+    confidence: medium
+    source: llm_draft
+  bank:
+    description: Two-letter code of the partner bank for transfers.
+    notes: About 74% NULL; only populated for transfers involving another bank. The codes are anonymized
+      (e.g. AB, QR, ST), with 13 distinct values.
+    confidence: medium
+    source: llm_draft
+  account:
+    description: Account number of the transfer's counterparty at the partner bank.
+    notes: About 72% NULL. The value 0 (about 22k rows) appears to be a placeholder for an unknown counterparty
+      rather than a real account number, so exclude it when analyzing counterparties.
+    confidence: medium
+    source: llm_draft
+joins:
+- column: account_id
+  references: account.account_id
+  confidence: high
+  source: schema
+metrics:
+- name: monthly_net_flow
+  description: Net money flow per month, counting credits as positive and debits and withdrawals as negative.
+  sql: SELECT date_trunc('month', date) AS month, SUM(CASE WHEN type = 'PRIJEM' THEN amount ELSE -amount
+    END) AS net_flow FROM trans GROUP BY 1 ORDER BY 1
+  confidence: medium
+  source: llm_draft
+- name: transactions_by_type
+  description: Number of transactions and total amount by transaction type.
+  sql: SELECT type, COUNT(*) AS n_transactions, SUM(amount) AS total_amount FROM trans GROUP BY type ORDER
+    BY n_transactions DESC
+  confidence: high
+  source: llm_draft
+- name: latest_balance_per_account
+  description: Most recent recorded balance for each account.
+  sql: SELECT DISTINCT ON (account_id) account_id, date, balance FROM trans ORDER BY account_id, date
+    DESC, trans_id DESC
+  confidence: medium
+  source: llm_draft
+source: llm_draft

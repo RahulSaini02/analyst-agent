@@ -1,0 +1,56 @@
+database: financial
+table: card
+description: One row per payment card issued in the bank, linking a card to the disposition (client-account
+  relationship) it belongs to, with the card tier and issue date. Each card maps to exactly one disposition.
+confidence: high
+columns:
+  card_id:
+    description: Unique identifier of the card (primary key).
+    confidence: high
+    source: llm_draft
+  disp_id:
+    description: Identifier of the disposition (client-to-account relationship) the card is attached to;
+      joins to disp.disp_id.
+    notes: Unique in this table, so at most one card per disposition. To reach the client or account,
+      go through disp.
+    confidence: high
+    source: llm_draft
+  type:
+    description: Card tier/category.
+    values:
+      classic: standard card
+      junior: card for young clients
+      gold: premium card
+    notes: Value meanings are inferred from the names; classic is by far the most common (659 of 892).
+    confidence: medium
+    source: llm_draft
+  issued:
+    description: Date the card was issued.
+    notes: Stored as a proper date type, so no cast is needed. Several cards can share the same issue
+      date.
+    confidence: high
+    source: llm_draft
+joins:
+- column: disp_id
+  references: disp.disp_id
+  confidence: high
+  source: schema
+metrics:
+- name: cards_by_type
+  description: Number of issued cards per card type.
+  sql: SELECT type, COUNT(*) AS card_count FROM card GROUP BY type ORDER BY card_count DESC
+  confidence: high
+  source: llm_draft
+- name: cards_issued_per_year
+  description: Number of cards issued in each year.
+  sql: SELECT EXTRACT(YEAR FROM issued) AS issue_year, COUNT(*) AS cards_issued FROM card GROUP BY issue_year
+    ORDER BY issue_year
+  confidence: high
+  source: llm_draft
+- name: cards_by_client_gender
+  description: Card counts by client gender, via the disposition and client tables.
+  sql: SELECT cl.gender, COUNT(*) AS card_count FROM card c JOIN disp d ON c.disp_id = d.disp_id JOIN
+    client cl ON d.client_id = cl.client_id GROUP BY cl.gender
+  confidence: medium
+  source: llm_draft
+source: llm_draft

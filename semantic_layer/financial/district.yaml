@@ -1,0 +1,111 @@
+database: financial
+table: district
+description: Demographic and economic profile of the 77 Czech districts (okres). Each row is one district
+  and is referenced by account.district_id and client.district_id. The columns a2 to a16 have opaque names,
+  and their meanings are inferred from the data, so verify them against the source data dictionary.
+confidence: medium
+columns:
+  district_id:
+    description: Unique identifier of the district; primary key, referenced by account and client.
+    confidence: high
+    source: llm_draft
+  a2:
+    description: Name of the district.
+    notes: Names are ASCII-transliterated Czech (no diacritics); Prague is likely stored as 'Hl.m. Praha'.
+    confidence: high
+    source: llm_draft
+  a3:
+    description: Region the district belongs to.
+    values:
+      south Moravia: south Moravia region
+      central Bohemia: central Bohemia region
+      east Bohemia: east Bohemia region
+      north Moravia: north Moravia region
+      north Bohemia: north Bohemia region
+      west Bohemia: west Bohemia region
+      south Bohemia: south Bohemia region
+      Prague: capital city Prague
+    confidence: high
+    source: llm_draft
+  a4:
+    description: Number of inhabitants of the district.
+    notes: Stored as text; cast with a4::int before summing, averaging or sorting numerically.
+    confidence: medium
+    source: llm_draft
+  a5:
+    description: Number of municipalities in the district with fewer than 500 inhabitants.
+    notes: Stored as text; cast to integer. A value of '0' appears in 5 districts and looks like a genuine
+      count.
+    confidence: high
+    source: human_approved
+  a6:
+    description: Number of municipalities with 500-1999 inhabitants.
+    notes: Stored as text; cast to integer.
+    confidence: high
+    source: human_approved
+  a7:
+    description: Number of municipalities with 2000-9999 inhabitants.
+    notes: Stored as text; cast to integer.
+    confidence: high
+    source: human_approved
+  a8:
+    description: Number of municipalities with 10000 or more inhabitants.
+    notes: Integer count, mostly 0-5.
+    confidence: high
+    source: human_approved
+  a9:
+    description: Number of cities in the district.
+    confidence: high
+    source: human_approved
+  a10:
+    description: Ratio of urban inhabitants (percentage of the district population living in urban areas).
+    notes: Percentage on a 0-100 scale; 100 appears for 4 districts (fully urban).
+    confidence: medium
+    source: llm_draft
+  a11:
+    description: Average salary in the district.
+    notes: Monetary amount, presumably in Czech crowns per month.
+    confidence: medium
+    source: llm_draft
+  a12:
+    description: Unemployment rate in the district (percent), likely for 1995.
+    notes: Has a missing (NULL) value for 1 district. Pairs with a13, probably the 1996 rate.
+    confidence: medium
+    source: llm_draft
+  a13:
+    description: Unemployment rate in the district (percent), likely for 1996.
+    notes: Percentage; compare with a12 for year-over-year change.
+    confidence: medium
+    source: llm_draft
+  a14:
+    description: Number of entrepreneurs per 1000 inhabitants.
+    confidence: medium
+    source: llm_draft
+  a15:
+    description: Number of crimes committed in the district, likely in 1995.
+    notes: Has a missing (NULL) value for 1 district. Absolute count, not a rate.
+    confidence: medium
+    source: llm_draft
+  a16:
+    description: Number of crimes committed in the district, likely in 1996.
+    notes: Absolute count, not a rate; divide by a4::int for crimes per inhabitant.
+    confidence: medium
+    source: llm_draft
+metrics:
+- name: avg_salary_by_region
+  description: Average of the district average salary for each region.
+  sql: SELECT a3 AS region, AVG(a11) AS avg_salary FROM district GROUP BY a3 ORDER BY avg_salary DESC;
+  confidence: medium
+  source: llm_draft
+- name: population_by_region
+  description: Total population per region.
+  sql: SELECT a3 AS region, SUM(a4::int) AS population FROM district GROUP BY a3 ORDER BY population DESC;
+  confidence: medium
+  source: llm_draft
+- name: crime_per_capita_1996
+  description: Crimes per inhabitant in 1996 for each district.
+  sql: SELECT district_id, a2 AS district, a16::float / a4::int AS crimes_per_inhabitant FROM district
+    ORDER BY crimes_per_inhabitant DESC;
+  confidence: high
+  source: human_approved
+source: llm_draft

@@ -1,0 +1,51 @@
+database: financial
+table: client
+description: One row per bank client (5,369 clients), with gender, birth date and the district where the
+  client lives. Links to disp (via client_id) to reach accounts and cards, and to district (via district_id)
+  for regional demographics.
+confidence: high
+columns:
+  client_id:
+    description: Unique identifier of the client; primary key, referenced by disp.client_id.
+    confidence: high
+    source: llm_draft
+  gender:
+    description: Gender of the client.
+    values:
+      M: male
+      F: female
+    confidence: high
+    source: llm_draft
+  birth_date:
+    description: Client's date of birth.
+    notes: Stored as a proper date type, so age can be computed directly with age() or date arithmetic;
+      age depends on the reference date chosen, since the data is historical.
+    confidence: high
+    source: llm_draft
+  district_id:
+    description: Identifier of the district where the client lives; foreign key to district.district_id.
+    confidence: medium
+    source: llm_draft
+joins:
+- column: district_id
+  references: district.district_id
+  confidence: high
+  source: schema
+metrics:
+- name: clients_by_gender
+  description: Number of clients per gender.
+  sql: SELECT gender, COUNT(*) AS client_count FROM client GROUP BY gender
+  confidence: high
+  source: llm_draft
+- name: clients_per_district
+  description: Number of clients in each district, largest first.
+  sql: SELECT district_id, COUNT(*) AS client_count FROM client GROUP BY district_id ORDER BY client_count
+    DESC
+  confidence: high
+  source: llm_draft
+- name: average_client_birth_year
+  description: Average birth year of clients by gender.
+  sql: SELECT gender, AVG(EXTRACT(YEAR FROM birth_date)) AS avg_birth_year FROM client GROUP BY gender
+  confidence: medium
+  source: llm_draft
+source: llm_draft
