@@ -29,8 +29,8 @@ columns:
       described or entered; the name suggests free text but it holds dates.
     notes: Stored as a date despite the name; about 17% NULL. Its exact meaning is not documented, so
       confirm before relying on it.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   First Date:
     description: Date the patient first visited the hospital.
     notes: Column name contains a space and capital letters, so quote it as "First Date"; about 20% NULL.

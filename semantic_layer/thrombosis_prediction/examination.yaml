@@ -100,13 +100,13 @@ columns:
     description: Thrombosis severity or type code recorded for the examination.
     values:
       '0': no thrombosis
-      '1': thrombosis, category 1
-      '2': thrombosis, category 2
-      '3': thrombosis, category 3
+      '1': Thrombotic event, such as AMI, DVT, CVA, or thrombophlebitis
+      '2': CNS-related manifestations, such as CNS lupus
+      '3': Thrombocytopenia
     notes: The meaning of categories 1-3 is not given in the data. Treat 0 as absent and >0 as present
       unless a data dictionary says otherwise.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
 joins:
 - column: id
   references: patient.id

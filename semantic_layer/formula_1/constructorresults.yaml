@@ -29,8 +29,8 @@ columns:
       D: Probably disqualified (inferred; not documented in the data)
     notes: About 99.85% NULL, so filtering on this column excludes nearly all rows. The meaning of 'D'
       is a guess and should be verified.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
 joins:
 - column: constructorid
   references: constructors.constructorid

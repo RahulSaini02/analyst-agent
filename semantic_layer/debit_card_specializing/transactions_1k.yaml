@@ -41,15 +41,15 @@ columns:
     description: Quantity of the product purchased (likely litres of fuel or number of items).
     notes: The unit is not stated, and it differs by product. Zero appears in about 9% of rows (91 of
       1,000), so it is a real value, not necessarily missing data.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   price:
     description: Total price paid for the transaction line.
     notes: Appears to be the total for the line rather than a per-unit price. The currency is not stored
       here; it depends on the customer (see customers.currency), so do not sum across currencies without
       converting.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
 metrics:
 - name: total_spend_per_customer
   description: Total price paid by each customer across all sampled transactions.

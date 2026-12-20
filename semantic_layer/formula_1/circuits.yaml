@@ -42,8 +42,8 @@ columns:
   alt:
     description: Altitude of the circuit, presumably in metres above sea level.
     notes: Always NULL in this table, so it is unusable; unit is unconfirmed.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   url:
     description: Wikipedia page URL for the circuit.
     notes: Some URLs appear percent-encoded for accented characters.

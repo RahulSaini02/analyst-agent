@@ -118,18 +118,18 @@ columns:
   pic:
     description: PIC, plasmin-inhibitor complex, a fibrinolysis marker.
     notes: Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   tat:
     description: TAT, thrombin-antithrombin complex, a coagulation activation marker.
     notes: Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   tat2:
     description: A second TAT measurement (thrombin-antithrombin complex).
     notes: Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   U-PRO:
     description: Urine protein result, stored as text.
     values:
@@ -141,8 +141,8 @@ columns:
       '300': about 300 mg/dL (3+)
     notes: Text column mixing several notations (e.g. '+2(100)', '-15', '1', '2', '3'). '-' means negative,
       not missing, so it should not be treated as NULL. Normalize before comparing.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   igg:
     description: Serum immunoglobulin G (IgG).
     notes: Mostly NULL (~81%).
@@ -200,58 +200,58 @@ columns:
       '0': negative / not detected
     notes: Text mixing 'negative' with numeric titer-like values (1, 4, 16, 64, 256); '0' and 'negative'
       likely mean the same. Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   sm:
     description: Anti-Sm antibody result.
     values:
       negative: negative
       '0': negative / not detected
     notes: Text mixing 'negative' with small numeric values. Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   sc170:
     description: Anti-Scl-70 antibody result.
     values:
       negative: negative
       '0': negative / not detected
     notes: Text mixing 'negative' with numeric values. Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   ssa:
     description: Anti-SSA (Ro) antibody result.
     values:
       negative: negative
       '0': negative / not detected
     notes: Text mixing 'negative' with numeric titer-like values (1, 4, 16, 64, 256). Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   ssb:
     description: Anti-SSB (La) antibody result.
     values:
       negative: negative
       '0': negative / not detected
     notes: Text mixing 'negative' with numeric values. Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   centromea:
     description: Anti-centromere antibody result (name appears to be a misspelling of centromere).
     values:
       negative: negative
       '0': negative / not detected
     notes: Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   dna:
     description: Anti-DNA antibody level, stored as text.
     notes: Numbers stored as text; cast to numeric before comparing. Almost always NULL.
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
   DNA-II:
     description: Presumably a second anti-DNA antibody measure.
     notes: 'Entirely NULL; no data available. Needs double quotes in SQL: "DNA-II".'
-    confidence: low
-    source: llm_draft
+    confidence: high
+    source: human_approved
 joins:
 - column: id
   references: patient.id

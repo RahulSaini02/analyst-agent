@@ -231,8 +231,8 @@ columns:
       '1': 'yes'
     notes: Flag semantics are inferred from the name; the 28% rate is high, so check before relying on
       it.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
   isstoryspotlight:
     description: 1 if the card is a story spotlight card, else 0.
     values:

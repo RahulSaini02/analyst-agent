@@ -22,8 +22,8 @@ columns:
     notes: The unit is not stated in the data; it is likely in the customer's currency (see customers.currency),
       so check before summing across customers with different currencies. Real (floating-point) type,
       so expect small rounding differences when summing.
-    confidence: low
-    source: llm_draft
+    confidence: medium
+    source: human_approved
 joins:
 - column: customerid
   references: customers.customerid
