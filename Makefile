@@ -1,4 +1,4 @@
-.PHONY: up down logs psql reset test
+.PHONY: up down logs psql reset test api review-ui
 
 up:
 	docker compose up -d
@@ -18,3 +18,9 @@ reset:
 test:
 	uv run pytest
 	uv run ruff check .
+
+api:
+	uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
+
+review-ui:
+	uv run streamlit run apps/review_ui/app.py --server.address 127.0.0.1

@@ -10,7 +10,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 Confidence = Literal["high", "medium", "low"]
-Source = Literal["llm_draft", "schema", "human_approved"]
+Source = Literal["llm_draft", "schema", "human_approved", "human_rejected"]
 
 
 class Entry(BaseModel):
