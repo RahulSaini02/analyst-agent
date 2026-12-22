@@ -48,6 +48,7 @@ pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
+indent-width = 2
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]

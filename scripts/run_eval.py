@@ -6,10 +6,14 @@ Usage:
     uv run python -m scripts.run_eval --out some/path.jsonl
     uv run python -m scripts.run_eval --condition baseline_a   # all questions, one model call each
     uv run python -m scripts.run_eval --condition baseline_b   # same, with the evidence hint
+    uv run python -m scripts.run_eval --condition baseline_c   # hint plus semantic layer
 
 Each record is appended as soon as it is scored, so an interrupted run resumes where it
 stopped (rerun the same command). Records go to evals/reports/<condition>_<prompt number>.jsonl,
 for example baseline_b_v2.jsonl.
+
+Condition C only runs on databases that have a reviewed semantic layer (semantic_layer/<db>/);
+questions from other databases are skipped and the count is printed.
 
 This script prints overall counts and the ids of mismatches. It does not print per-split
 accuracy: tuning and held-out numbers are reported separately by the report script (T4.5),
@@ -25,6 +29,7 @@ from pathlib import Path
 from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.baseline import CONDITIONS, make_single_call_predictor
 from analyst.llm.client import AnthropicClient
+from analyst.semantic.render import SEMANTIC_LAYER_DIR
 from evals.runners.harness import gold_predictor, run_eval
 from evals.runners.loader import load_questions, load_unstable_ids
 from evals.runners.records import read_records
@@ -38,46 +43,52 @@ DEFAULT_MAX_TOKENS = 2000
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Score predictions against BIRD Mini-Dev gold.")
-    parser.add_argument("--condition", choices=["gold", *sorted(CONDITIONS)], default="gold")
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
-    parser.add_argument("--out", type=Path, default=None, help="default: reports/<name>.jsonl")
-    parser.add_argument("--fresh", action="store_true", help="delete the output file first")
-    args = parser.parse_args()
-    if args.out is None:
-        name = "gold_selfcheck" if args.condition == "gold" else CONDITIONS[args.condition].run_name
-        args.out = REPORTS / f"{name}.jsonl"
+  parser = argparse.ArgumentParser(description="Score predictions against BIRD Mini-Dev gold.")
+  parser.add_argument("--condition", choices=["gold", *sorted(CONDITIONS)], default="gold")
+  parser.add_argument("--model", default=DEFAULT_MODEL)
+  parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
+  parser.add_argument("--out", type=Path, default=None, help="default: reports/<name>.jsonl")
+  parser.add_argument("--fresh", action="store_true", help="delete the output file first")
+  args = parser.parse_args()
+  if args.out is None:
+    name = "gold_selfcheck" if args.condition == "gold" else CONDITIONS[args.condition].run_name
+    args.out = REPORTS / f"{name}.jsonl"
 
-    if args.fresh and args.out.exists():
-        args.out.unlink()
+  if args.fresh and args.out.exists():
+    args.out.unlink()
 
-    conn = connect_readonly()
-    if args.condition in CONDITIONS:
-        client = AnthropicClient(model=args.model, max_tokens=args.max_tokens)
-        predictor = make_single_call_predictor(client, conn, CONDITIONS[args.condition])
-    else:
-        predictor = gold_predictor
+  conn = connect_readonly()
+  if args.condition in CONDITIONS:
+    client = AnthropicClient(model=args.model, max_tokens=args.max_tokens)
+    predictor = make_single_call_predictor(client, conn, CONDITIONS[args.condition])
+  else:
+    predictor = gold_predictor
 
-    summary = run_eval(
-        load_questions(),
-        predictor,
-        lambda sql: run_sql(conn, sql, timeout_ms=TIMEOUT_MS),
-        args.out,
-        excluded_ids=load_unstable_ids(),
-    )
+  questions = load_questions()
+  if args.condition in CONDITIONS and CONDITIONS[args.condition].use_layer:
+    with_layer = [q for q in questions if (SEMANTIC_LAYER_DIR / q.db_id).is_dir()]
+    print(f"no semantic layer, skipped: {len(questions) - len(with_layer)} questions")
+    questions = with_layer
 
-    print(f"scored {summary.scored}, matched {summary.matched}, accuracy {summary.accuracy:.1%}")
-    print(f"excluded (unstable gold) {summary.excluded}, resumed from file {summary.resumed}")
-    print(f"records: {args.out}")
+  summary = run_eval(
+    questions,
+    predictor,
+    lambda sql: run_sql(conn, sql, timeout_ms=TIMEOUT_MS),
+    args.out,
+    excluded_ids=load_unstable_ids(),
+  )
 
-    # Held-out ids are never listed: their failures stay unread until the final run (T19).
-    tuning = set(load_split().tuning)
-    misses = [r.question_id for r in read_records(args.out) if not r.match and r.db_id in tuning]
-    if args.condition == "gold" and misses:
-        print(f"mismatches: {misses}")
-        sys.exit(1)
+  print(f"scored {summary.scored}, matched {summary.matched}, accuracy {summary.accuracy:.1%}")
+  print(f"excluded (unstable gold) {summary.excluded}, resumed from file {summary.resumed}")
+  print(f"records: {args.out}")
+
+  # Held-out ids are never listed: their failures stay unread until the final run (T19).
+  tuning = set(load_split().tuning)
+  misses = [r.question_id for r in read_records(args.out) if not r.match and r.db_id in tuning]
+  if args.condition == "gold" and misses:
+    print(f"mismatches: {misses}")
+    sys.exit(1)
 
 
 if __name__ == "__main__":
-    main()
+  main()

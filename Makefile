@@ -17,7 +17,10 @@ reset:
 
 test:
 	uv run pytest
-	uv run ruff check .
+	uv run ruff check . --fix
+
+lint:
+	uv run ruff check . --fix
 
 api:
 	uv run uvicorn apps.api.main:app --host 127.0.0.1 --port 8000
