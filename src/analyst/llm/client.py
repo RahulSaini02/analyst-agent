@@ -44,6 +44,34 @@ class Completion:
     cache_write_tokens: int = 0
 
 
+@dataclass
+class ToolUse:
+    id: str
+    name: str
+    input: dict
+
+
+@dataclass
+class ModelTurn:
+    """One model reply in a tool-use conversation.
+
+    assistant_content is the reply exactly as returned (thinking, text and tool_use blocks as
+    plain dicts). Send it back unchanged as the next assistant message: thinking blocks must be
+    passed back unmodified together with the tool results.
+    """
+
+    text: str
+    tool_uses: list[ToolUse]
+    assistant_content: list[dict]
+    stop_reason: str | None
+    input_tokens: int
+    output_tokens: int
+    latency_s: float
+    model: str
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+
+
 class AnthropicClient:
     def __init__(self, model, max_tokens, thinking=None, client=None, effort=None):
         if thinking is None:
@@ -98,6 +126,47 @@ class AnthropicClient:
             latency_s=time.perf_counter() - start,
             model=response.model,
             stop_reason=response.stop_reason,
+            cache_read_tokens=cache_read,
+            cache_write_tokens=cache_write,
+        )
+
+    def converse(self, system, messages, tools, tool_choice=None) -> ModelTurn:
+        """One turn of a tool-use conversation. The caller keeps the message list."""
+        extra = {"output_config": {"effort": self.effort}} if self.effort else {}
+        if tool_choice:
+            extra["tool_choice"] = tool_choice
+
+        start = time.perf_counter()
+        response = self.client.messages.create(
+            max_tokens=self.max_tokens,
+            system=system,
+            messages=messages,
+            tools=tools,
+            model=self.model,
+            thinking=self.thinking,
+            **extra,
+        )
+
+        text, tool_uses, content = "", [], []
+        for block in response.content:
+            content.append(block.model_dump(exclude_none=True))
+            if block.type == "text":
+                text += block.text
+            elif block.type == "tool_use":
+                tool_uses.append(ToolUse(block.id, block.name, dict(block.input)))
+
+        usage = response.usage
+        cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
+        cache_write = getattr(usage, "cache_creation_input_tokens", 0) or 0
+        return ModelTurn(
+            text=text,
+            tool_uses=tool_uses,
+            assistant_content=content,
+            stop_reason=response.stop_reason,
+            input_tokens=usage.input_tokens + cache_read + cache_write,
+            output_tokens=usage.output_tokens,
+            latency_s=time.perf_counter() - start,
+            model=response.model,
             cache_read_tokens=cache_read,
             cache_write_tokens=cache_write,
         )

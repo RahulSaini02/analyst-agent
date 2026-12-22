@@ -230,3 +230,58 @@ def test_effort_is_sent_as_output_config_only_when_set():
     client, fake = make_client()
     client.complete("sys", "user")
     assert "output_config" not in fake.messages.calls[0]
+
+
+class Block:
+    """A response block with the bits converse() reads: attributes and model_dump."""
+
+    def __init__(self, **fields):
+        self.__dict__.update(fields)
+        self._fields = fields
+
+    def model_dump(self, exclude_none=False):
+        return {k: v for k, v in self._fields.items() if not (exclude_none and v is None)}
+
+
+# test_converse_returns_tool_uses_and_the_raw_blocks_unchanged
+#   Thinking blocks must be sent back as they came, so assistant_content keeps every block.
+def test_converse_returns_tool_uses_and_the_raw_blocks_unchanged():
+    blocks = [
+        Block(type="thinking", thinking="", signature="sig", extra=None),
+        Block(type="text", text="Let me look."),
+        Block(type="tool_use", id="tu1", name="get_schema", input={"tables": ["loan"]}),
+    ]
+    response = make_response(blocks, stop_reason="tool_use")
+    response.usage = SimpleNamespace(
+        input_tokens=5, output_tokens=9, cache_read_input_tokens=80, cache_creation_input_tokens=15
+    )
+    client, fake = make_client(response, effort="medium")
+
+    turn = client.converse(
+        "sys",
+        [{"role": "user", "content": "q"}],
+        [{"name": "get_schema"}],
+        tool_choice={"type": "auto"},
+    )
+
+    assert turn.text == "Let me look."
+    assert [(u.id, u.name, u.input) for u in turn.tool_uses] == [
+        ("tu1", "get_schema", {"tables": ["loan"]})
+    ]
+    assert turn.assistant_content[0] == {"type": "thinking", "thinking": "", "signature": "sig"}
+    assert len(turn.assistant_content) == 3
+    assert (turn.input_tokens, turn.output_tokens) == (100, 9)
+    assert (turn.cache_read_tokens, turn.cache_write_tokens) == (80, 15)
+    assert turn.stop_reason == "tool_use"
+    sent = fake.messages.calls[0]
+    assert sent["tools"] == [{"name": "get_schema"}] and sent["tool_choice"] == {"type": "auto"}
+    assert sent["output_config"] == {"effort": "medium"} and sent["system"] == "sys"
+
+
+# test_converse_omits_tool_choice_and_effort_when_not_given
+def test_converse_omits_tool_choice_and_effort_when_not_given():
+    client, fake = make_client(make_response([Block(type="text", text="done")]))
+    turn = client.converse("sys", [], [])
+    assert turn.tool_uses == [] and turn.text == "done"
+    assert "tool_choice" not in fake.messages.calls[0]
+    assert "output_config" not in fake.messages.calls[0]
