@@ -11,8 +11,10 @@ columns:
     source: human_approved
   raceid:
     description: The race after which these standings were computed; joins to races.raceid.
+    notes: 198 of 11,836 rows (1.7%) have a raceid that is not in races, so an inner join to races drops
+      them. Use LEFT JOIN when counting.
     confidence: high
-    source: human_approved
+    source: llm_draft
   constructorid:
     description: The constructor (team) the standing belongs to; joins to constructors.constructorid.
     confidence: high

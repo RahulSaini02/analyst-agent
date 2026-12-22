@@ -23,10 +23,10 @@ columns:
     source: human_approved
   spent:
     description: Amount already spent against this budget line.
-    notes: Currency units are not stated (presumably dollars). 28 of 52 rows are 0, meaning nothing spent
-      yet. Likely corresponds to the sum of expense.cost for this line, but verify before relying on it.
+    notes: Currency units are not stated. 28 of 52 rows are 0, meaning nothing spent yet. In all 52 rows
+      spent equals the sum of expense.cost for the budget line, and remaining equals amount minus spent.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   remaining:
     description: Budget left on this line, apparently amount minus spent.
     notes: Can be negative (e.g. -0.2) when a line is overspent.

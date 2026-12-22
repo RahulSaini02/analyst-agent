@@ -274,9 +274,9 @@ columns:
       saga: saga card
       flip: flip card
       scheme: scheme card
-    notes: 15 distinct values; only those seen in the profile are listed.
+    notes: 15 distinct values; only the values listed here are mapped.
     confidence: high
-    source: human_approved
+    source: llm_draft
   leadershipskills:
     description: Whether the card can be a commander in Brawl, Commander and Oathbreaker.
     notes: 'Python-style dict string with single quotes and True/False, not valid JSON. Filter with LIKE,

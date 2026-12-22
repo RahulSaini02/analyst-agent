@@ -17,12 +17,11 @@ columns:
     values:
       +: 'Positive: molecule is labelled toxic/carcinogenic'
       '-': 'Negative: molecule is labelled not toxic/carcinogenic'
-    notes: 'The profile flags ''-'' as a placeholder for missing data, but this is a false positive: ''-''
-      is a genuine negative class label (191 rows), not a null. Filter with label = ''-'' or label = ''+'';
-      quote the values as strings. The exact meaning of ''+'' (toxic vs. carcinogenic) is inferred from
-      the database name.'
+    notes: '''-'' is a genuine negative class label (191 rows), not a null. Filter with label = ''-''
+      or label = ''+''; quote the values as strings. The exact meaning of ''+'' (toxic vs. carcinogenic)
+      is inferred from the database name.'
     confidence: medium
-    source: human_approved
+    source: llm_draft
 metrics:
 - name: positive_molecule_rate
   description: Share of molecules labelled '+'.

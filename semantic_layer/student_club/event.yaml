@@ -37,9 +37,9 @@ columns:
     source: human_approved
   notes:
     description: Free-text description or remarks about the event.
-    notes: NULL for about half of events; the profile shows some values truncated.
+    notes: NULL for about half of events.
     confidence: high
-    source: human_approved
+    source: llm_draft
   location:
     description: 'Where the event takes place: a campus room or venue name, or a street address.'
     notes: NULL for about 14% of events; mixes building/room names and street addresses.

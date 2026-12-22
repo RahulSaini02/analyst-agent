@@ -11,8 +11,10 @@ columns:
     source: human_approved
   raceid:
     description: Identifier of the race, referencing races.raceid.
+    notes: 239 of 11,082 rows (2.2%) have a raceid that is not in races, so an inner join to races drops
+      them. Use LEFT JOIN when counting.
     confidence: high
-    source: human_approved
+    source: llm_draft
   constructorid:
     description: Identifier of the constructor (team), referencing constructors.constructorid.
     confidence: high
@@ -25,13 +27,13 @@ columns:
     source: human_approved
   status:
     description: Status flag for the result, almost always missing; 'D' appears on a handful of rows,
-      likely meaning disqualified.
+      meaning not documented.
     values:
-      D: Probably disqualified (inferred; not documented in the data)
+      D: Meaning not documented. All 17 rows score 8 to 18 points, so it does not mean disqualified.
     notes: About 99.85% NULL, so filtering on this column excludes nearly all rows. The meaning of 'D'
-      is a guess and should be verified.
+      is unknown.
     confidence: medium
-    source: human_approved
+    source: llm_draft
 joins:
 - column: constructorid
   references: constructors.constructorid
@@ -43,11 +45,12 @@ joins:
   source: schema
 metrics:
 - name: total_points_by_constructor
-  description: Total points scored by each constructor across all races in the table.
+  description: 'Total points scored by each constructor across all races in the table. results gives a
+    different total (constructor 6: 7081.5 here, 7656.77 there), so say which source you use.'
   sql: SELECT c.name AS constructor, SUM(cr.points) AS total_points FROM constructorresults cr JOIN constructors
     c ON c.constructorid = cr.constructorid GROUP BY c.name ORDER BY total_points DESC
   confidence: high
-  source: human_approved
+  source: llm_draft
 - name: constructor_points_by_season
   description: Total points per constructor for each season.
   sql: SELECT r.year, c.name AS constructor, SUM(cr.points) AS season_points FROM constructorresults cr

@@ -33,6 +33,9 @@ EDITABLE = {
 CONFIDENCE_ORDER = {"low": 0, "medium": 1, "high": 2}
 Action = Literal["accept", "edit", "reject"]
 MAX_BULK = 500
+# An AI assistant may propose edits. They are audited under its own name and the entry goes back
+# to "llm_draft" (unreviewed), so a human still has to accept the fix. It can never approve.
+AI_ROLE = "ai_assistant"
 
 
 class ReviewError(Exception):
@@ -212,6 +215,9 @@ class ReviewService:
         if kind not in EDITABLE:
             raise Invalid(f"unknown kind {kind!r}")
         changes = changes or {}
+        is_ai = reviewer.get("role") == AI_ROLE
+        if is_ai and action != "edit":
+            raise Invalid("an AI assistant can only propose edits, not accept or reject")
         if action != "edit" and changes:
             raise Invalid("changes are only allowed with action 'edit'")
         if action == "edit" and not changes:
@@ -226,7 +232,10 @@ class ReviewService:
         if version_of(before) != expected_version:
             raise Conflict("this entry changed since you loaded it; reload and review again")
 
-        source = "human_rejected" if action == "reject" else "human_approved"
+        if is_ai:
+            source = "llm_draft"
+        else:
+            source = "human_rejected" if action == "reject" else "human_approved"
         try:
             new = type(obj)(**{**full_before, **changes, "source": source})
         except ValueError as error:  # pydantic's ValidationError subclasses ValueError

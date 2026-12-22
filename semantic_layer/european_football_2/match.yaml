@@ -13,9 +13,9 @@ columns:
     source: human_approved
   country_id:
     description: Country where the match was played; foreign key to country.id.
-    notes: Values are identical to league_id in this profile (each country has one league).
+    notes: Values are identical to league_id in the data (each country has one league).
     confidence: high
-    source: human_approved
+    source: llm_draft
   league_id:
     description: League of the match; foreign key to league.id.
     confidence: high

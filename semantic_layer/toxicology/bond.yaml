@@ -23,11 +23,10 @@ columns:
       '-': single bond
       '=': double bond
       '#': triple bond
-    notes: The '-' flagged as a placeholder null is a real value (single bond), not missing data; it is
-      the most common type. Filter with bond_type = '-' rather than IS NULL. Triple bonds are very rare
-      (5 rows).
+    notes: '''-'' is a real value (single bond), not missing data; it is the most common type. Filter
+      with bond_type = ''-'' rather than IS NULL. Triple bonds are very rare (5 rows).'
     confidence: high
-    source: human_approved
+    source: llm_draft
 joins:
 - column: molecule_id
   references: molecule.molecule_id

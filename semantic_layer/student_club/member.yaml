@@ -49,9 +49,10 @@ columns:
     source: human_approved
   phone:
     description: Member's phone number.
-    notes: Text in the format NNN-555-NNNN; the 555 exchange suggests these are placeholder numbers.
+    notes: Text. Most values look like NNN-555-NNNN (placeholder-looking numbers), but 3 of 33 rows use
+      other formats, such as '(651) 928-4507'.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   zip:
     description: Member's home zip code, linking to zip_code.zip_code.
     notes: Stored as bigint, so leading zeros are lost (e.g. 1020 and 7002 are really 01020 and 07002).

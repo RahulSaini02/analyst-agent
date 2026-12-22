@@ -30,11 +30,10 @@ columns:
       p: phosphorus
       f: fluorine
     notes: Symbols are stored in lowercase (e.g. 'cl', not 'Cl'), so filter with lowercase literals. The
-      value 'na' was flagged as a placeholder null, but it is the real symbol for sodium, not missing
-      data. The profile shows only the 10 most frequent of 18 distinct elements; the other 8 are rarer
-      symbols not shown here.
+      value 'na' is the real symbol for sodium, not missing data. 18 distinct elements occur; only the
+      10 most frequent are mapped.
     confidence: high
-    source: human_approved
+    source: llm_draft
 joins:
 - column: molecule_id
   references: molecule.molecule_id

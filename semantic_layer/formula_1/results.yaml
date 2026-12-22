@@ -30,10 +30,10 @@ columns:
   grid:
     description: Starting grid position.
     values:
-      '0': started from the pit lane or did not take a grid slot
+      '0': 'no grid slot: 86% of these rows have status ''Did not qualify'' or ''Did not prequalify'''
     notes: 0 is a placeholder, not a real grid position; exclude or handle it when averaging grid positions.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   position:
     description: Official classified finishing position as a number.
     notes: Null for drivers who were not classified (retired, disqualified, etc.), about 45% of rows.
@@ -44,13 +44,17 @@ columns:
     description: 'Finishing position as text: a number for classified finishers, or a letter code for
       unclassified ones.'
     values:
-      R: retired
-      F: failed to qualify
-    notes: Text column mixing numbers and letter codes; cast only after filtering to numeric values, or
-      use position instead. Other letter codes (e.g. disqualified, withdrawn) likely appear in the less
-      frequent values.
+      R: 'retired (status is the cause: Engine, Accident, Gearbox, ...)'
+      F: failed to qualify (status Did not qualify, Did not prequalify or 107% Rule)
+      D: disqualified (status Disqualified)
+      E: excluded (status Excluded)
+      N: not classified (status Not classified)
+      W: withdrew (mostly status Withdrew)
+    notes: 'Text column mixing numbers and letter codes; cast only after filtering to numeric values,
+      or use position instead. The letter codes were checked against the status table: each code matches
+      the status named in its meaning.'
     confidence: medium
-    source: human_approved
+    source: llm_draft
   positionorder:
     description: Final ordering of all drivers in the race, including unclassified ones, as a number.
     notes: Never null, so it is safe for sorting; non-finishers are ranked after finishers.
@@ -95,11 +99,11 @@ columns:
     confidence: high
     source: human_approved
   fastestlapspeed:
-    description: Average speed on the driver's fastest lap (likely km/h).
+    description: Average speed on the driver's fastest lap in km/h (values run from 89.5 to 257.3).
     notes: Stored as text; cast to numeric (e.g. fastestlapspeed::numeric) before comparing or aggregating.
       Null for about 78% of rows.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   statusid:
     description: Code for how the driver's race ended; joins to status.statusid.
     notes: Join to status for readable text. Status 1 is by far the most common and presumably means a
@@ -125,17 +129,20 @@ joins:
   source: schema
 metrics:
 - name: wins_by_driver
-  description: Number of race wins per driver.
+  description: 'Number of race wins per driver, counted from results. driverstandings gives a different
+    total (driver 30: 87 here, 91 there), so say which source you use.'
   sql: SELECT driverid, COUNT(*) AS wins FROM results WHERE position = 1 GROUP BY driverid ORDER BY wins
     DESC
   confidence: high
-  source: human_approved
+  source: llm_draft
 - name: total_points_by_constructor
-  description: Total championship points scored per constructor across all races.
+  description: 'Total championship points scored per constructor across all races, counted from results.
+    constructorresults gives a different total (constructor 6: 7656.77 here, 7081.5 there), so say which
+    source you use.'
   sql: SELECT constructorid, SUM(points) AS total_points FROM results GROUP BY constructorid ORDER BY
     total_points DESC
   confidence: high
-  source: human_approved
+  source: llm_draft
 - name: avg_positions_gained
   description: Average positions gained from grid to finish per driver, excluding pit-lane starts and
     unclassified results.

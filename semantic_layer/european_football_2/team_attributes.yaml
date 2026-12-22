@@ -12,9 +12,10 @@ columns:
     source: human_approved
   team_fifa_api_id:
     description: Team identifier in the FIFA data source.
-    notes: Join to team.team_fifa_api_id.
+    notes: 'Do not join to team on this column: team.team_fifa_api_id is not unique (299 rows, 285 distinct,
+      11 NULL), so the join adds 15 extra rows. Join on team_api_id instead.'
     confidence: high
-    source: human_approved
+    source: llm_draft
   team_api_id:
     description: Team identifier used across this database.
     notes: Join to team.team_api_id and match.home_team_api_id / match.away_team_api_id.

@@ -38,10 +38,11 @@ columns:
       VKLAD: credit in cash (deposit)
       PREVOD Z UCTU: collection from another bank (incoming transfer)
       VYBER KARTOU: credit card withdrawal
-    notes: About 17% NULL, mostly rows that are interest, fees or similar postings with no operation.
-      Note that 'VYBER' appears in both 'type' and 'operation' with slightly different counts.
+    notes: 'About 17% NULL, mostly rows that are interest, fees or similar postings with no operation.
+      The value ''VYBER'' also appears in ''type'' but the columns differ: 16,666 rows have type VYBER
+      and 434,918 have operation VYBER.'
     confidence: medium
-    source: human_approved
+    source: llm_draft
   amount:
     description: Transaction amount in currency units.
     notes: Stored as bigint (whole units). The value 15 is extremely common (144k rows), likely a fixed
@@ -50,10 +51,10 @@ columns:
     source: human_approved
   balance:
     description: Account balance after the transaction.
-    notes: Stored as bigint (whole units). Useful for the most recent balance per account via the latest
-      date/trans_id.
+    notes: Stored as bigint (whole units). 2,999 rows are negative (overdrafts). Useful for the most recent
+      balance per account via the latest date/trans_id.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   k_symbol:
     description: Characterization of the transaction's purpose (constant symbol).
     values:

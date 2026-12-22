@@ -43,11 +43,10 @@ columns:
       +: Admitted to hospital
       '-': Not admitted (outpatient)
       +(: Admitted, recorded with an unusual '+(' marker; likely a data-entry variant of '+'
-    notes: '''-'' is a real value (not admitted), not a missing-data placeholder, despite the automatic
-      flag. Empty string (34 rows) means unknown and should be treated as NULL. ''+('' (3 rows) probably
-      means admitted.'
+    notes: '''-'' is a real value (not admitted), not a missing-data placeholder. Empty string (34 rows)
+      means unknown and should be treated as NULL. ''+('' (3 rows) probably means admitted.'
     confidence: medium
-    source: human_approved
+    source: llm_draft
   diagnosis:
     description: Free-text diagnosis recorded for the patient, usually an abbreviation of a collagen or
       autoimmune disease, sometimes with qualifiers or several diagnoses.

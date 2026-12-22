@@ -69,29 +69,29 @@ columns:
     confidence: medium
     source: human_approved
   a12:
-    description: Unemployment rate in the district (percent), likely for 1995.
-    notes: Has a missing (NULL) value for 1 district. Pairs with a13, probably the 1996 rate.
+    description: Unemployment rate in the district (percent) in 1995.
+    notes: Has a missing (NULL) value for 1 district. Pairs with a13, the 1996 rate.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   a13:
-    description: Unemployment rate in the district (percent), likely for 1996.
+    description: Unemployment rate in the district (percent) in 1996.
     notes: Percentage; compare with a12 for year-over-year change.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   a14:
     description: Number of entrepreneurs per 1000 inhabitants.
     confidence: medium
     source: human_approved
   a15:
-    description: Number of crimes committed in the district, likely in 1995.
+    description: Number of crimes committed in the district in 1995.
     notes: Has a missing (NULL) value for 1 district. Absolute count, not a rate.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   a16:
-    description: Number of crimes committed in the district, likely in 1996.
+    description: Number of crimes committed in the district in 1996.
     notes: Absolute count, not a rate; divide by a4::int for crimes per inhabitant.
     confidence: medium
-    source: human_approved
+    source: llm_draft
 metrics:
 - name: avg_salary_by_region
   description: Average of the district average salary for each region.

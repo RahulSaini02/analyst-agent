@@ -319,3 +319,55 @@ def test_table_entry_stays_valid_when_its_columns_are_decided(svc):
     assert set(event["after"]) == {"table", "description", "confidence", "source"}
     saved = yaml.safe_load((svc.layer_dir / "toxicology/bond.yaml").read_text())
     assert saved["columns"]["bond_id"]["source"] == "human_approved"  # column decision kept
+
+
+AI = {"name": "Claude (AI assistant)", "id": "claude-code", "role": "ai_assistant"}
+
+
+def test_ai_edit_is_audited_under_its_own_name_and_stays_unreviewed(svc):
+    entry = pick(svc)
+    svc.decide(
+        reviewer=REVIEWER,
+        db="toxicology",
+        table="bond",
+        kind="column",
+        name="bond_type",
+        action="accept",
+        expected_version=entry["version"],
+    )
+    approved = pick(svc)
+    assert approved["status"] == "approved"
+
+    event = svc.decide(
+        reviewer=AI,
+        db="toxicology",
+        table="bond",
+        kind="column",
+        name="bond_type",
+        action="edit",
+        expected_version=approved["version"],
+        changes={"notes": "Fixed from data."},
+        note="validator finding 7",
+    )
+
+    after = pick(svc)
+    assert event["reviewer"]["role"] == "ai_assistant"
+    assert after["status"] == "unreviewed" and after["source"] == "llm_draft"
+    assert after["draft"]["notes"] == "Fixed from data."
+    assert svc.audit.verify()["ok"]  # the chain is still intact
+
+
+@pytest.mark.parametrize("action", ["accept", "reject"])
+def test_ai_assistant_cannot_accept_or_reject(svc, action):
+    entry = pick(svc)
+    with pytest.raises(Invalid):
+        svc.decide(
+            reviewer=AI,
+            db="toxicology",
+            table="bond",
+            kind="column",
+            name="bond_type",
+            action=action,
+            expected_version=entry["version"],
+        )
+    assert pick(svc)["status"] == "unreviewed"

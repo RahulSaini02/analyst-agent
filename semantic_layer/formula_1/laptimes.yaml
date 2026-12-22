@@ -26,11 +26,12 @@ columns:
     confidence: medium
     source: human_approved
   time:
-    description: Lap time formatted as text, minutes:seconds.milliseconds (e.g. 1:23.794).
+    description: Lap time formatted as text, minutes:seconds.milliseconds (e.g. 1:23.794). Minutes can
+      have two digits (257 rows, e.g. 10:32.179).
     notes: Stored as text in M:SS.mmm format; use the milliseconds column for sorting, averaging or arithmetic
       instead of parsing this.
     confidence: high
-    source: human_approved
+    source: llm_draft
   milliseconds:
     description: Lap time in milliseconds, the numeric equivalent of the time column.
     notes: Numeric version of time; divide by 1000.0 for seconds. First laps and laps under safety cars

@@ -35,10 +35,9 @@ columns:
     source: human_approved
   notes:
     description: Optional free-text comment explaining a non-routine income item.
-    notes: About 92% NULL; only the three non-dues rows have a note, and the text may be truncated in
-      the profile.
+    notes: About 92% NULL; only the three non-dues rows have a note.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   link_to_member:
     description: Identifier of the member associated with the income (the payer), referencing member.member_id.
     notes: About 8% NULL (likely non-member sources such as the school appropriation or sponsorship).

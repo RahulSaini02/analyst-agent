@@ -20,15 +20,15 @@ columns:
     description: The full text of the ruling or rules clarification.
     notes: Free text. Identical generic rulings (e.g. about Adventure or Cycling) are duplicated for each
       card they apply to, so counting rows overcounts distinct rulings; use COUNT(DISTINCT text) when
-      you want unique rulings. The profile shows only truncated previews, so full texts can be long.
+      you want unique rulings. Full texts can be long.
     confidence: high
-    source: human_approved
+    source: llm_draft
   uuid:
     description: Identifier of the card the ruling applies to; matches cards.uuid.
-    notes: 'Not unique here: a card can have several rulings (up to ~27 in the profile). Join to cards
-      on uuid; this is a card-printing UUID, not a ruling id.'
+    notes: 'Not unique here: a card can have several rulings (up to about 27). Join to cards on uuid;
+      this is a card-printing UUID, not a ruling id.'
     confidence: high
-    source: human_approved
+    source: llm_draft
 joins:
 - column: uuid
   references: cards.uuid

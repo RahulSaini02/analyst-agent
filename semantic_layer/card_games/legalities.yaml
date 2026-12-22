@@ -30,9 +30,10 @@ columns:
   uuid:
     description: Identifier of the card, matching the uuid column in the cards table.
     notes: 'Not unique in this table: a card has one row per format, so use it to join to cards.uuid and
-      count distinct uuids when counting cards.'
+      count distinct uuids when counting cards. 72 rows have a uuid that is not in cards, so an inner
+      join to cards drops them.'
     confidence: high
-    source: human_approved
+    source: llm_draft
 joins:
 - column: uuid
   references: cards.uuid
@@ -52,7 +53,7 @@ metrics:
   source: human_approved
 - name: restricted_cards
   description: Names of cards that are restricted in any format, with the format.
-  sql: SELECT c.name, l.format FROM legalities l JOIN cards c ON c.uuid = l.uuid WHERE l.status = 'Restricted'
-    ORDER BY l.format, c.name;
+  sql: SELECT DISTINCT c.name, l.format FROM legalities l JOIN cards c ON c.uuid = l.uuid WHERE l.status
+    = 'Restricted' ORDER BY l.format, c.name;
   confidence: medium
-  source: human_approved
+  source: llm_draft

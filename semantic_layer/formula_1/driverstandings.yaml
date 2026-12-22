@@ -11,8 +11,10 @@ columns:
     source: human_approved
   raceid:
     description: The race after which these standings were calculated; joins to races.raceid.
+    notes: 342 of 31,578 rows (1.1%) have a raceid that is not in races, so an inner join to races drops
+      them. Use LEFT JOIN when counting.
     confidence: high
-    source: human_approved
+    source: llm_draft
   driverid:
     description: The driver this standings row belongs to; joins to drivers.driverid.
     confidence: high
@@ -20,10 +22,9 @@ columns:
   points:
     description: Cumulative championship points the driver has in the season after this race.
     notes: Stored as real, so fractional values (e.g. shared or half points) are possible. Points are
-      cumulative within a season, not per race. The sample values shown for this column look identical
-      to raceid/driverid samples, which may just be a profiling coincidence; verify with a quick query.
+      cumulative within a season, not per race.
     confidence: medium
-    source: human_approved
+    source: llm_draft
   position:
     description: The driver's championship rank after this race (1 = leader).
     notes: Numeric version of positiontext; prefer this column for sorting and filtering. Values go well
@@ -32,11 +33,12 @@ columns:
     confidence: high
     source: human_approved
   positiontext:
-    description: The championship position as text, matching position.
+    description: The championship position as text, matching position, except one row (position 26) where
+      it is 'D'.
     notes: Numbers stored as text; cast to integer if you need numeric operations, or just use position
-      instead. Flagged as number_stored_as_text, which is accurate here.
+      instead.
     confidence: high
-    source: human_approved
+    source: llm_draft
   wins:
     description: Cumulative number of race wins the driver has in the season after this race.
     notes: Cumulative within a season, not wins in that single race. Most rows are 0.
@@ -60,11 +62,12 @@ metrics:
   confidence: medium
   source: human_approved
 - name: total_wins_by_driver
-  description: Total career race wins per driver, taking the maximum cumulative wins within each season
-    and summing across seasons.
+  description: 'Total career race wins per driver, taking the maximum cumulative wins within each season
+    and summing across seasons. results gives a different total (driver 30: 91 here, 87 there), so say
+    which source you use.'
   sql: SELECT d.driverid, d.forename, d.surname, SUM(s.max_wins) AS career_wins FROM (SELECT ds.driverid,
     r.year, MAX(ds.wins) AS max_wins FROM driverstandings ds JOIN races r ON r.raceid = ds.raceid GROUP
     BY ds.driverid, r.year) s JOIN drivers d ON d.driverid = s.driverid GROUP BY d.driverid, d.forename,
     d.surname ORDER BY career_wins DESC;
   confidence: medium
-  source: human_approved
+  source: llm_draft

@@ -1,15 +1,15 @@
 database: debit_card_specializing
 table: yearmonth
 description: 'Monthly consumption per customer: one row per customer per calendar month, giving the total
-  amount the customer consumed in that month. Covers about 21 months (2012-2013).'
+  amount the customer consumed in that month. Covers 21 months, 201112 to 201311. The first month (201112)
+  is a stub with only 8 customers, so leave it out of per-month totals.'
 confidence: medium
-source: human_approved
 columns:
   customerid:
     description: Identifier of the customer; matches customers.customerid. A customer appears once per
-      month (up to 20 rows in the profile's top values).
+      month.
     confidence: high
-    source: human_approved
+    source: llm_draft
   date:
     description: Year and month of the consumption period, in YYYYMM format (e.g. 201305 = May 2013).
     notes: Stored as text, not a date. Compare it as a string or cast it, e.g. to_date(date, 'YYYYMM')
@@ -21,10 +21,10 @@ columns:
     description: Total consumption of the customer in that month (a monetary or volume amount, summed
       over their purchases).
     notes: The unit is not stated in the data; it is likely in the customer's currency (see customers.currency),
-      so check before summing across customers with different currencies. Real (floating-point) type,
-      so expect small rounding differences when summing.
+      so check before summing across customers with different currencies. 152 of 383,282 rows are negative.
+      Real (floating-point) type, so expect small rounding differences when summing.
     confidence: medium
-    source: human_approved
+    source: llm_draft
 joins:
 - column: customerid
   references: customers.customerid
@@ -47,3 +47,4 @@ metrics:
     BY date
   confidence: medium
   source: human_approved
+source: llm_draft

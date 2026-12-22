@@ -41,10 +41,10 @@ columns:
       B: contract finished, loan not paid
       C: running contract, OK so far
       D: running contract, client in debt
-    notes: Meanings of A-D come from the published documentation of this dataset, not from the profile
-      itself. A and C are good standing, B and D are bad.
+    notes: Meanings of A-D come from the published documentation of this dataset, not from the data itself.
+      A and C are good standing, B and D are bad.
     confidence: high
-    source: human_approved
+    source: llm_draft
 joins:
 - column: account_id
   references: account.account_id
