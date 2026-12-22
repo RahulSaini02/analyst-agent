@@ -165,3 +165,68 @@ def test_retry_gives_up_after_max_retries(monkeypatch):
 
     with pytest.raises(Exception, match="429|rate"):
         client.complete("sys", "user")
+
+
+# test_prefix_is_sent_first_and_marked_for_caching
+#   The prefix becomes the first content block with cache_control; the user text follows it.
+def test_prefix_is_sent_first_and_marked_for_caching():
+    client, fake = make_client()
+
+    client.complete("sys", "the question", prefix="the schema")
+
+    content = fake.messages.calls[0]["messages"][0]["content"]
+    assert content == [
+        {"type": "text", "text": "the schema", "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": "the question"},
+    ]
+
+
+# test_without_prefix_the_user_text_is_sent_unchanged
+def test_without_prefix_the_user_text_is_sent_unchanged():
+    client, fake = make_client()
+
+    client.complete("sys", "the question")
+
+    assert fake.messages.calls[0]["messages"][0]["content"] == "the question"
+
+
+# test_cache_tokens_are_added_to_the_input_total_and_reported
+#   The API's input_tokens excludes cached tokens, so the total must add them back.
+def test_cache_tokens_are_added_to_the_input_total_and_reported():
+    response = make_response()
+    response.usage = SimpleNamespace(
+        input_tokens=50,
+        output_tokens=7,
+        cache_read_input_tokens=900,
+        cache_creation_input_tokens=100,
+    )
+    client, _ = make_client(response)
+
+    result = client.complete("sys", "user", prefix="p")
+
+    assert result.input_tokens == 1050
+    assert (result.cache_read_tokens, result.cache_write_tokens) == (900, 100)
+
+
+# test_missing_or_none_cache_fields_count_as_zero
+def test_missing_or_none_cache_fields_count_as_zero():
+    response = make_response()
+    response.usage = SimpleNamespace(
+        input_tokens=11, output_tokens=7, cache_read_input_tokens=None
+    )
+    client, _ = make_client(response)
+
+    result = client.complete("sys", "user")
+
+    assert (result.input_tokens, result.cache_read_tokens, result.cache_write_tokens) == (11, 0, 0)
+
+
+# test_effort_is_sent_as_output_config_only_when_set
+def test_effort_is_sent_as_output_config_only_when_set():
+    client, fake = make_client(effort="medium")
+    client.complete("sys", "user")
+    assert fake.messages.calls[0]["output_config"] == {"effort": "medium"}
+
+    client, fake = make_client()
+    client.complete("sys", "user")
+    assert "output_config" not in fake.messages.calls[0]

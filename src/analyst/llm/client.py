@@ -28,7 +28,7 @@ def load_api_key() -> str | None:
 
 
 class ModelClient(Protocol):
-    def complete(self, system: str, user: str) -> Completion: ...
+    def complete(self, system: str, user: str, prefix: str = "") -> Completion: ...
 
 
 @dataclass
@@ -39,32 +39,46 @@ class Completion:
     latency_s: float
     model: str
     stop_reason: str | None = None
+    # Subsets of input_tokens. input_tokens is the total: uncached plus these two.
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 class AnthropicClient:
-    def __init__(self, model, max_tokens, thinking=None, client=None):
+    def __init__(self, model, max_tokens, thinking=None, client=None, effort=None):
         if thinking is None:
             thinking = {"type": "between_tools"}
 
         self.model = model
         self.max_tokens = max_tokens
         self.thinking = thinking
+        self.effort = effort  # "low" | "medium" | "high", sent as output_config.effort
         # An injected client lets tests pass a fake and never touch the network.
         self.client = client or Anthropic(api_key=load_api_key(), max_retries=3, timeout=60)
 
-    def complete(self, system, user) -> Completion:
+    def complete(self, system, user, prefix="") -> Completion:
+        """One call. A non-empty prefix is sent first and marked for prompt caching.
+
+        The cache covers everything up to and including the prefix (system prompt, then the
+        prefix), so put what repeats across questions there and the question in `user`.
+        """
+        if prefix:
+            content = [
+                {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": user},
+            ]
+        else:
+            content = user
+        extra = {"output_config": {"effort": self.effort}} if self.effort else {}
+
         start = time.perf_counter()
         response = self.client.messages.create(
             max_tokens=self.max_tokens,
             system=system,
-            messages=[
-                {
-                    "role": "user",
-                    "content": user,
-                },
-            ],
+            messages=[{"role": "user", "content": content}],
             model=self.model,
             thinking=self.thinking,
+            **extra,
         )
 
         text = ""
@@ -73,11 +87,17 @@ class AnthropicClient:
             if block.type == "text":
                 text += block.text
 
+        usage = response.usage
+        cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
+        cache_write = getattr(usage, "cache_creation_input_tokens", 0) or 0
         return Completion(
             text=text,
-            input_tokens=response.usage.input_tokens,
-            output_tokens=response.usage.output_tokens,
+            # The API reports uncached input only; add the cached parts so this is the total.
+            input_tokens=usage.input_tokens + cache_read + cache_write,
+            output_tokens=usage.output_tokens,
             latency_s=time.perf_counter() - start,
             model=response.model,
             stop_reason=response.stop_reason,
+            cache_read_tokens=cache_read,
+            cache_write_tokens=cache_write,
         )

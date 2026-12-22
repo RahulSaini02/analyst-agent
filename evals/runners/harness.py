@@ -77,6 +77,8 @@ def run_eval(
             output_tokens=prediction.output_tokens,
             prompt_version=prediction.prompt_version,
             model=prediction.model,
+            cache_read_tokens=prediction.cache_read_tokens,
+            cache_write_tokens=prediction.cache_write_tokens,
         )
         append_record(out_path, record)
 

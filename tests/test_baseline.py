@@ -10,6 +10,7 @@ import pytest
 
 from analyst.llm.baseline import (
   CONDITIONS,
+  build_cached_parts,
   build_user_message,
   extract_sql,
   load_system_prompt,
@@ -103,10 +104,12 @@ def test_conditions_a_and_b_differ_only_in_evidence():
 class FakeClient:
   def __init__(self):
     self.calls = []
+    self.prefixes = []
 
-  def complete(self, system, user):
+  def complete(self, system, user, prefix=""):
     self.calls.append((system, user))
-    return Completion("```sql\nSELECT 1;\n```", 10, 3, 0.5, "fake-model")
+    self.prefixes.append(prefix)
+    return Completion("```sql\nSELECT 1;\n```", 10, 3, 0.5, "fake-model", None, 6, 2)
 
 
 def _predict(condition_name):
@@ -253,3 +256,103 @@ def test_predictor_a_and_b_never_render_the_layer(name):
   ):
     make_single_call_predictor(client, None, CONDITIONS[name])(q)
   assert "<semantic_layer>" not in client.calls[0][1]
+
+
+def test_conditions_c3_and_c4_use_retrieved_layer_with_the_c_prompt():
+  c3, c4 = CONDITIONS["baseline_c3"], CONDITIONS["baseline_c4"]
+  assert (c3.use_evidence, c3.use_layer, c3.layer_mode) == (False, True, "retrieved")
+  assert (c4.use_evidence, c4.use_layer, c4.layer_mode) == (True, True, "retrieved")
+  assert c3.prompt_version == c4.prompt_version == CONDITIONS["baseline_c"].prompt_version
+  assert c3.run_name == "baseline_c3_v1"
+
+
+def test_predictor_c3_retrieves_per_question_and_never_uses_the_full_layer():
+  qs = [
+    SimpleNamespace(db_id="toy", question="How many loans?", evidence="hint one"),
+    SimpleNamespace(db_id="toy", question="Which accounts?", evidence="hint two"),
+  ]
+  client = FakeClient()
+  with (
+    patch("analyst.llm.baseline.schema_text", return_value="S"),
+    patch("analyst.llm.baseline.render_layer", side_effect=AssertionError("full layer used")),
+    patch("analyst.llm.baseline.load_tables", return_value=["T"]) as load,
+    patch("analyst.llm.baseline.render_for_question", return_value="TABLE x: y") as render,
+  ):
+    predictor = make_single_call_predictor(client, None, CONDITIONS["baseline_c3"])
+    for q in qs:
+      predictor(q)
+  assert load.call_count == 1  # tables are parsed once per database
+  # C3 has no hint, so the retriever sees the question only
+  assert [c.args[1] for c in render.call_args_list] == ["How many loans?", "Which accounts?"]
+  assert "<semantic_layer>TABLE x: y</semantic_layer>" in client.calls[0][1]
+  assert "hint one" not in client.calls[0][1]
+
+
+def test_predictor_c4_retriever_also_sees_the_hint():
+  q = SimpleNamespace(db_id="toy", question="How many loans?", evidence="status = 'A'")
+  with (
+    patch("analyst.llm.baseline.schema_text", return_value="S"),
+    patch("analyst.llm.baseline.load_tables", return_value=["T"]),
+    patch("analyst.llm.baseline.render_for_question", return_value="TABLE x: y") as render,
+  ):
+    make_single_call_predictor(FakeClient(), None, CONDITIONS["baseline_c4"])(q)
+  assert render.call_args.args[1] == "How many loans? status = 'A'"
+
+
+def test_build_cached_parts_puts_the_question_last_and_the_schema_first():
+  prefix, tail = build_cached_parts("Q?", "S", "hint", "TABLE t: x", layer_in_prefix=False)
+  assert prefix == "<schema>S</schema>"
+  assert tail == (
+    "<semantic_layer>TABLE t: x</semantic_layer>\n\n<evidence>hint</evidence>\n\n"
+    "<question>Q?</question>"
+  )
+
+
+def test_build_cached_parts_full_layer_goes_in_the_cacheable_prefix():
+  prefix, tail = build_cached_parts("Q?", "S", "", "TABLE t: x", layer_in_prefix=True)
+  assert prefix == "<schema>S</schema>\n\n<semantic_layer>TABLE t: x</semantic_layer>"
+  assert tail == "<question>Q?</question>"
+
+
+def test_build_cached_parts_blank_layer_and_evidence_are_left_out():
+  assert build_cached_parts("Q?", "S", " ", " ", True) == (
+    "<schema>S</schema>",
+    "<question>Q?</question>",
+  )
+
+
+def test_predictor_cached_sends_prefix_marks_version_and_reports_cache_tokens():
+  q = SimpleNamespace(db_id="toy", question="How many?", evidence="count = rows")
+  client = FakeClient()
+  with (
+    patch("analyst.llm.baseline.schema_text", return_value="S"),
+    patch("analyst.llm.baseline.render_layer", return_value="TABLE t: demo"),
+  ):
+    p = make_single_call_predictor(client, None, CONDITIONS["baseline_c2"], cached=True)(q)
+  assert (
+    client.prefixes[0] == "<schema>S</schema>\n\n<semantic_layer>TABLE t: demo</semantic_layer>"
+  )
+  assert client.calls[0][1] == "<evidence>count = rows</evidence>\n\n<question>How many?</question>"
+  assert p.prompt_version == "baseline_c_v1+cache"
+  assert (p.cache_read_tokens, p.cache_write_tokens) == (6, 2)
+
+
+def test_predictor_cached_retrieved_layer_is_in_the_tail_not_the_prefix():
+  q = SimpleNamespace(db_id="toy", question="How many?", evidence="hint")
+  client = FakeClient()
+  with (
+    patch("analyst.llm.baseline.schema_text", return_value="S"),
+    patch("analyst.llm.baseline.load_tables", return_value=["T"]),
+    patch("analyst.llm.baseline.render_for_question", return_value="TABLE x: y"),
+  ):
+    make_single_call_predictor(client, None, CONDITIONS["baseline_c3"], cached=True)(q)
+  assert client.prefixes[0] == "<schema>S</schema>"
+  assert client.calls[0][1].startswith("<semantic_layer>TABLE x: y</semantic_layer>")
+  assert client.calls[0][1].endswith("<question>How many?</question>")
+  assert "hint" not in client.calls[0][1]  # C3 has no evidence
+
+
+def test_predictor_uncached_default_is_unchanged_and_sends_no_prefix():
+  client, prediction = _predict("baseline_b")
+  assert client.prefixes == [""]
+  assert prediction.prompt_version == "baseline_a_v2"

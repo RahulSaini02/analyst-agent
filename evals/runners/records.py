@@ -31,6 +31,9 @@ class EvalRecord:
     # Defaults keep older JSONL files readable. "" means no prompt or model was involved.
     prompt_version: str = ""
     model: str = ""
+    # Subsets of input_tokens served from / written to the prompt cache (0 on older runs).
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 def make_record(
@@ -44,6 +47,8 @@ def make_record(
     output_tokens: int = 0,
     prompt_version: str = "",
     model: str = "",
+    cache_read_tokens: int = 0,
+    cache_write_tokens: int = 0,
 ) -> EvalRecord:
     """Score one prediction against the gold rows and package the outcome."""
     match = compare_results(
@@ -64,6 +69,8 @@ def make_record(
         output_tokens=output_tokens,
         prompt_version=prompt_version,
         model=model,
+        cache_read_tokens=cache_read_tokens,
+        cache_write_tokens=cache_write_tokens,
     )
 
 

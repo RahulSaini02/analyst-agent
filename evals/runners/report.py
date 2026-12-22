@@ -43,6 +43,9 @@ class Prices:
 
     input_per_m: float
     output_per_m: float
+    # Needed only for runs that used the prompt cache. Never derived from input_per_m.
+    cache_write_per_m: float | None = None
+    cache_read_per_m: float | None = None
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,8 @@ class GroupStats:
     errored: int  # predicted SQL failed to run
     input_tokens: int
     output_tokens: int
+    cache_read_tokens: int
+    cache_write_tokens: int
     latency_mean: float
     latency_p50: float
     latency_p95: float
@@ -65,11 +70,18 @@ class GroupStats:
         return wilson_interval(self.matched, self.n)
 
     def cost(self, prices: Prices | None) -> float | None:
+        """Dollar cost. input_tokens is the total, so the cached parts are priced separately."""
         if prices is None:
             return None
-        return (
-            self.input_tokens * prices.input_per_m + self.output_tokens * prices.output_per_m
-        ) / 1_000_000
+        cached = self.cache_read_tokens + self.cache_write_tokens
+        if cached and (prices.cache_write_per_m is None or prices.cache_read_per_m is None):
+            return None  # cache prices were not given, and are never guessed
+        uncached = self.input_tokens - cached
+        total = uncached * prices.input_per_m + self.output_tokens * prices.output_per_m
+        if cached:
+            total += self.cache_write_tokens * prices.cache_write_per_m
+            total += self.cache_read_tokens * prices.cache_read_per_m
+        return total / 1_000_000
 
 
 def group_stats(records: list[EvalRecord]) -> GroupStats:
@@ -80,6 +92,8 @@ def group_stats(records: list[EvalRecord]) -> GroupStats:
         errored=sum(r.error_type is not None for r in records),
         input_tokens=sum(r.input_tokens for r in records),
         output_tokens=sum(r.output_tokens for r in records),
+        cache_read_tokens=sum(r.cache_read_tokens for r in records),
+        cache_write_tokens=sum(r.cache_write_tokens for r in records),
         latency_mean=statistics.fmean(lat) if lat else 0.0,
         latency_p50=percentile(lat, 50),
         latency_p95=percentile(lat, 95),

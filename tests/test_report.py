@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from evals.runners.records import EvalRecord
@@ -113,3 +115,15 @@ def test_comparison_report_has_splits_and_hides_heldout_details():
     assert "| tuning | 2 |" in text and "| held-out | 2 |" in text and "| all | 4 |" in text
     assert "SECRET_HELDOUT_SQL" not in text
     assert "$" in text  # cost shown when prices are given
+
+
+def test_cost_prices_cache_tokens_separately_and_never_guesses():
+    r = rec(1, "t", True)
+    r = replace(
+        r, input_tokens=1000, output_tokens=100, cache_read_tokens=700, cache_write_tokens=200
+    )
+    s = group_stats([r])
+    full = Prices(1.0, 5.0, cache_write_per_m=1.25, cache_read_per_m=0.1)
+    # 100 uncached at 1.0, 200 written at 1.25, 700 read at 0.1, 100 output at 5.0
+    assert s.cost(full) == pytest.approx((100 * 1.0 + 200 * 1.25 + 700 * 0.1 + 100 * 5.0) / 1e6)
+    assert s.cost(Prices(1.0, 5.0)) is None  # cache prices missing: n/a, not a guess

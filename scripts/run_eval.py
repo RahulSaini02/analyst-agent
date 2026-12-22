@@ -49,18 +49,33 @@ def main() -> None:
   parser.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
   parser.add_argument("--out", type=Path, default=None, help="default: reports/<name>.jsonl")
   parser.add_argument("--fresh", action="store_true", help="delete the output file first")
+  parser.add_argument("--cache", action="store_true", help="schema (and layer) as cached prefix")
+  parser.add_argument("--effort", choices=["low", "medium", "high"], default=None)
+  parser.add_argument(
+    "--thinking", choices=["adaptive", "disabled"], default=None, help="default: client default"
+  )
+  parser.add_argument(
+    "--tuning-only", action="store_true", help="skip held-out databases (no held-out calls)"
+  )
+  parser.add_argument("--tag", default="", help="suffix for the records file, e.g. haiku55")
   args = parser.parse_args()
   if args.out is None:
     name = "gold_selfcheck" if args.condition == "gold" else CONDITIONS[args.condition].run_name
-    args.out = REPORTS / f"{name}.jsonl"
+    suffix = f"__{args.tag}" if args.tag else ""
+    args.out = REPORTS / f"{name}{suffix}.jsonl"
 
   if args.fresh and args.out.exists():
     args.out.unlink()
 
   conn = connect_readonly()
   if args.condition in CONDITIONS:
-    client = AnthropicClient(model=args.model, max_tokens=args.max_tokens)
-    predictor = make_single_call_predictor(client, conn, CONDITIONS[args.condition])
+    thinking = {"type": args.thinking} if args.thinking else None
+    client = AnthropicClient(
+      model=args.model, max_tokens=args.max_tokens, thinking=thinking, effort=args.effort
+    )
+    predictor = make_single_call_predictor(
+      client, conn, CONDITIONS[args.condition], cached=args.cache
+    )
   else:
     predictor = gold_predictor
 
@@ -69,6 +84,12 @@ def main() -> None:
     with_layer = [q for q in questions if (SEMANTIC_LAYER_DIR / q.db_id).is_dir()]
     print(f"no semantic layer, skipped: {len(questions) - len(with_layer)} questions")
     questions = with_layer
+
+  if args.tuning_only:
+    tuning_dbs = set(load_split().tuning)
+    kept = [q for q in questions if q.db_id in tuning_dbs]
+    print(f"held-out, skipped: {len(questions) - len(kept)} questions")
+    questions = kept
 
   summary = run_eval(
     questions,

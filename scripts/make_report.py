@@ -32,11 +32,17 @@ def main() -> None:
     parser.add_argument("--compare", nargs=2, metavar=("A", "B"), help="two run names to compare")
     parser.add_argument("--price-in", type=float, help="USD per million input tokens")
     parser.add_argument("--price-out", type=float, help="USD per million output tokens")
+    parser.add_argument("--price-cache-write", type=float, help="USD per million cache writes")
+    parser.add_argument("--price-cache-read", type=float, help="USD per million cache reads")
     args = parser.parse_args()
 
     if (args.price_in is None) != (args.price_out is None):
         parser.error("give both --price-in and --price-out, or neither")
-    prices = Prices(args.price_in, args.price_out) if args.price_in is not None else None
+    prices = (
+        Prices(args.price_in, args.price_out, args.price_cache_write, args.price_cache_read)
+        if args.price_in is not None
+        else None
+    )
 
     if args.compare:
         a_name, b_name = args.compare
