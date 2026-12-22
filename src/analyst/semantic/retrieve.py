@@ -98,7 +98,7 @@ def score_tables(question: str, tables: list[Table]) -> dict[str, float]:
   return scores
 
 
-def _neighbours(names: list[str], tables: list[Table]) -> set[str]:
+def fk_neighbours(names: list[str], tables: list[Table]) -> set[str]:
   """Tables joined to any of names by a foreign key, in either direction."""
   wanted = set(names)
   found: set[str] = set()
@@ -135,5 +135,5 @@ def select_tables(
   best = ranked[0][1]
   chosen = [name for name, s in ranked[:k] if s > 0 and s >= min_ratio * best]
   known = {t.table for t in tables}
-  extra = sorted((_neighbours(chosen[:expand], tables) & known) - set(chosen))
+  extra = sorted((fk_neighbours(chosen[:expand], tables) & known) - set(chosen))
   return chosen + extra
