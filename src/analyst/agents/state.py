@@ -90,6 +90,8 @@ class Attempt(Record):
   sql: str
   dry_run_ok: bool | None = None  # None until the EXPLAIN node has run
   dry_run_error: str | None = None
+  estimated_cost: float | None = None  # the planner's total cost estimate from EXPLAIN
+  estimated_rows: int | None = None  # and its estimate of the rows returned
   executed: bool = False
   error: str | None = None
   error_type: str | None = None
