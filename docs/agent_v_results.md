@@ -85,6 +85,24 @@ agent_correct calls agreed with 11 or 12, but that check was also done by an AI.
 applies: a person must label `evals/reports/agent_vu__opus55.calibration.csv` (40 rows) and run
 `--agreement` before the adjudicated score means anything. It is not comparable to leaderboards.
 
+## What did not work (tried after the main runs, 2026-12-22)
+
+- **Higher thinking effort.** Opus at effort high on a random 80-question sample: 82.5% set
+  accuracy against 85.0% at medium on the same questions (0 gained, 2 lost), at about 20% more
+  cost. Effort stays medium.
+- **An LLM selector for split votes.** On the 32 questions where the 5 candidates disagreed, Opus
+  was shown each distinct query and result and asked to pick. The majority vote was right on 16,
+  the selector on 14; it changed only 2 picks and both got worse ($0.70). Some candidate held the
+  gold result on 28 of the 32, but nothing in the question or results reliably marks which.
+- **Asking first with Opus** (agent_f): no gain, see the table.
+
+**Ceiling with the current answers.** Picking the better of the no-hint and hinted Opus answers
+for every question (an oracle no real policy can beat) gives 86.6% set accuracy. Fixing every
+mismatch the judge blames on the agent gives 87.2%. The other 12.8% of questions are mismatches
+the judge traces to gold errors or ambiguity. So >85% over all questions, measured against
+BIRD's gold, needs the agent to be almost flawless on the questions it can win, and the gains
+left are mostly definitions the question does not state (which only the user can supply).
+
 ## Caveats
 
 - Tuning split only. The prompts, K, the threshold and the model were chosen on these questions,
