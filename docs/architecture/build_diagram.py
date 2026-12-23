@@ -244,7 +244,7 @@ def figure(with_header):
   p.append(f'<text class="s" x="{rx}" y="165">BIRD Mini-Dev, 367 questions</text>')
   figs = [
     ("80.1%", "strict execution accuracy", "95% interval 76.0 to 84.2", False),
-    ("15.5%", "silent wrong: answered, wrong,", "and not flagged (one-shot Sonnet 46.0%)", True),
+    ("15.5%", "silent wrong: answered, wrong and", "not flagged; flags caught another 4.4%", True),
     ("+21.5", "points, Opus over Sonnet", "same 5-candidate agent, p < 0.001", False),
     ("$0.03", "per question, approximately", "schema prefix cached across calls", False),
   ]
