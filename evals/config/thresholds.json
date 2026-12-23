@@ -1,0 +1,5 @@
+{
+  "answer_threshold": 0.8,
+  "chosen_on": "367 tuning questions, agent_d_noplan and agent_d_hint, tag haiku55",
+  "rule": "highest accuracy asking at most 50% of questions"
+}
