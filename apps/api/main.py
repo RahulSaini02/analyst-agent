@@ -1,19 +1,26 @@
-"""REST API for the semantic layer review (T9). Run: uv run uvicorn apps.api.main:app
+"""REST API: ask the analyst, review the semantic layer (T9), and read admin stats.
 
-Interactive docs are served at /docs. Set REVIEW_API_KEY to require an X-API-Key header.
-Reviewer identity comes in the request body; behind a real login, derive it from the token.
+Run: uv run uvicorn apps.api.main:app. Interactive docs are served at /docs. Set REVIEW_API_KEY to
+require an X-API-Key header on every route except /v1/health. Reviewer identity comes in the
+request body; behind a real login, derive it from the token.
+
+The analyst service (model clients, database contexts) is built on the first /v1/ask call, so the
+review routes start fast and work without an API key for the model.
 """
 
 from __future__ import annotations
 
 import os
 import secrets
+from dataclasses import asdict
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from analyst.review.service import Conflict, Invalid, NotFound, ReviewService
+from analyst.service.analyst import AnalystService
+from evals.runners import dashboard
 
 
 class Reviewer(BaseModel):
@@ -51,9 +58,33 @@ class BulkDecisionIn(BaseModel):
     client: str = "api"
 
 
-def create_app(service: ReviewService | None = None) -> FastAPI:
-    app = FastAPI(title="Semantic layer review API", version="1.0.0")
+class AskIn(BaseModel):
+    db_id: str = Field(examples=["formula_1"])
+    question: str = Field(min_length=1, max_length=2000)
+    session_id: str | None = None
+    user_name: str | None = None
+
+
+class ClarifyIn(BaseModel):
+    answer: str = Field(min_length=1, max_length=2000)
+
+
+class FeedbackIn(BaseModel):
+    value: Literal[1, -1] = Field(description="1 helpful, -1 wrong")
+    note: str = Field("", max_length=2000)
+
+
+def create_app(
+    service: ReviewService | None = None, analyst: AnalystService | None = None
+) -> FastAPI:
+    app = FastAPI(title="Data analyst agent API", version="1.1.0")
     svc = service or ReviewService.from_env()
+    state: dict[str, AnalystService] = {"analyst": analyst} if analyst is not None else {}
+
+    def get_analyst() -> AnalystService:
+        if "analyst" not in state:
+            state["analyst"] = AnalystService.from_env()
+        return state["analyst"]
 
     def require_key(x_api_key: str | None = Header(None)) -> None:
         wanted = os.environ.get("REVIEW_API_KEY")
@@ -75,6 +106,86 @@ def create_app(service: ReviewService | None = None) -> FastAPI:
     @app.get("/v1/health")
     def health():
         return {"ok": True}
+
+    # ---- analyst -------------------------------------------------------------------------
+
+    def answer_json(answer) -> dict:
+        data = asdict(answer)
+        data["flagged"] = answer.flagged
+        return data
+
+    @app.get("/v1/analyst/databases", dependencies=guard)
+    def analyst_databases():
+        """Databases the agent can answer questions about, with their tables."""
+        return get_analyst().databases()
+
+    @app.get("/v1/analyst/settings", dependencies=guard)
+    def analyst_settings():
+        """Model, number of candidates, confidence threshold and prompt version in use."""
+        return get_analyst().settings()
+
+    @app.post("/v1/ask", dependencies=guard)
+    def ask(body: AskIn):
+        """Ask a question. status 'clarify' means the agent asks back: answer it with
+        /v1/ask/{query_id}/clarify, or skip it with /v1/ask/{query_id}/skip."""
+        try:
+            answer = get_analyst().ask(
+                body.db_id, body.question, session_id=body.session_id, user_name=body.user_name
+            )
+        except KeyError as e:
+            raise HTTPException(404, str(e)) from e
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        return answer_json(answer)
+
+    @app.post("/v1/ask/{query_id}/clarify", dependencies=guard)
+    def clarify(query_id: str, body: ClarifyIn):
+        """Answer the agent's clarifying question; the agent runs again with the answer."""
+        try:
+            return answer_json(get_analyst().clarify(query_id, body.answer))
+        except KeyError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/v1/ask/{query_id}/skip", dependencies=guard)
+    def skip(query_id: str):
+        """Skip the clarifying question and get the best attempt, flagged low confidence."""
+        try:
+            return answer_json(get_analyst().answer_anyway(query_id))
+        except KeyError as e:
+            raise HTTPException(404, str(e)) from e
+
+    @app.post("/v1/ask/{query_id}/feedback", dependencies=guard)
+    def feedback(query_id: str, body: FeedbackIn):
+        """Thumbs up (1) or down (-1) on an answer, with an optional note."""
+        if not get_analyst().feedback(query_id, body.value, body.note):
+            raise HTTPException(404, f"unknown query {query_id!r}")
+        return {"ok": True}
+
+    # ---- admin ---------------------------------------------------------------------------
+
+    @app.get("/v1/admin/stats", dependencies=guard)
+    def admin_stats(days: int | None = Query(None, ge=1, le=3650)):
+        """Usage totals: questions, outcomes, feedback, cost and latency."""
+        store = get_analyst().store
+        return {
+            "stats": store.stats(days),
+            "by_database": store.by_database(),
+            "clarifications": store.clarification_outcomes(),
+        }
+
+    @app.get("/v1/admin/queries", dependencies=guard)
+    def admin_queries(
+        limit: int = Query(100, ge=1, le=1000),
+        db_id: str | None = None,
+        status: str | None = None,
+    ):
+        """Recent questions, newest first."""
+        return get_analyst().store.recent(limit, db_id=db_id, status=status)
+
+    @app.get("/v1/admin/evals", dependencies=guard)
+    def admin_evals():
+        """One summary per eval run, tuning questions only (held-out stays sealed until T19)."""
+        return [s.to_dict() for s in dashboard.summaries()]
 
     @app.get("/v1/databases", dependencies=guard)
     def databases():

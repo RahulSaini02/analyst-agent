@@ -1,4 +1,4 @@
-.PHONY: up down logs psql reset test api review-ui
+.PHONY: up down logs psql reset test lint api review-ui app
 
 up:
 	docker compose up -d
@@ -27,3 +27,6 @@ api:
 
 review-ui:
 	uv run streamlit run apps/review_ui/app.py --server.address 127.0.0.1
+
+app:
+	uv run streamlit run apps/ui/app.py --server.address 127.0.0.1 --server.port 8501
