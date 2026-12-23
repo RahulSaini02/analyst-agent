@@ -22,6 +22,7 @@ from analyst.agents.dry_run import route_after_dry_run
 from analyst.agents.execute import route_after_execute
 from analyst.agents.state import AgentState, TraceStep, best_attempt, retries_left
 from analyst.agents.trace import TraceDir, traced
+from analyst.observability.tracing import spanned
 
 RECURSION_LIMIT = 60  # plan + 4 attempts x 4 nodes + finish is about 20; this leaves room
 
@@ -94,16 +95,17 @@ def build_vote_graph(
   """START -> candidates -> finish [-> gate] -> END (candidates.py writes, runs and votes)."""
   finish = finish or make_finish_node()
 
-  def wrap(fn, last=False):
+  def wrap(fn, name, last=False):
+    fn = spanned(fn, name)  # an OpenTelemetry span per node (a no-op until tracing is on)
     return traced(fn, traces, last=last) if traces is not None else fn
 
   graph = StateGraph(AgentState)
-  graph.add_node("candidates", wrap(candidates))
-  graph.add_node("finish", wrap(finish, last=gate is None))
+  graph.add_node("candidates", wrap(candidates, "candidates"))
+  graph.add_node("finish", wrap(finish, "finish", last=gate is None))
   graph.add_edge(START, "candidates")
   graph.add_edge("candidates", "finish")
   if gate is not None:
-    graph.add_node("gate", wrap(gate, last=True))
+    graph.add_node("gate", wrap(gate, "gate", last=True))
     graph.add_edge("finish", "gate")
     graph.add_edge("gate", END)
   else:
@@ -126,20 +128,21 @@ def build_graph(
   """Compile the graph. With traces set, every node writes its steps to the run's trace file."""
   finish = finish or make_finish_node()
 
-  def wrap(fn, last=False):
+  def wrap(fn, name, last=False):
+    fn = spanned(fn, name)  # an OpenTelemetry span per node (a no-op until tracing is on)
     return traced(fn, traces, last=last) if traces is not None else fn
 
   graph = StateGraph(AgentState)
   if planner is not None:
-    graph.add_node("plan", wrap(planner))
-  graph.add_node("write_sql", wrap(write_sql))
-  graph.add_node("dry_run", wrap(dry_run))
-  graph.add_node("execute", wrap(execute))
+    graph.add_node("plan", wrap(planner, "plan"))
+  graph.add_node("write_sql", wrap(write_sql, "write_sql"))
+  graph.add_node("dry_run", wrap(dry_run, "dry_run"))
+  graph.add_node("execute", wrap(execute, "execute"))
   if critic is not None:
-    graph.add_node("critic", wrap(critic))
-  graph.add_node("finish", wrap(finish, last=gate is None))
+    graph.add_node("critic", wrap(critic, "critic"))
+  graph.add_node("finish", wrap(finish, "finish", last=gate is None))
   if gate is not None:
-    graph.add_node("gate", wrap(gate, last=True))
+    graph.add_node("gate", wrap(gate, "gate", last=True))
 
   if planner is not None:
     graph.add_edge(START, "plan")

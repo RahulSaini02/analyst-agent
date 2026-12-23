@@ -33,18 +33,28 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from analyst.agents.factory import AGENT_CONFIGS, AgentApps, AgentConfig, build_agent_apps
+from analyst.agents.factory import (
+  AGENT_CONFIGS,
+  AgentApps,
+  AgentConfig,
+  ThreadRunner,
+  build_agent_apps,
+)
 from analyst.agents.narrator import Narration, make_narrator, template_answer
 from analyst.agents.state import AgentState, best_attempt, new_state
+from analyst.guardrails.pii import load_sensitive, mask_rows, masked_columns
+from analyst.guardrails.request_policy import refusal_for
 from analyst.llm.client import AnthropicClient
 from analyst.memory.store import ClarificationStore
 from analyst.observability.pricing import cost_usd
+from analyst.observability.tracing import init_tracing, tracer, usage_attributes
 from analyst.observability.usage import QueryLog, UsageStore
 from analyst.semantic.render import SEMANTIC_LAYER_DIR
 
 ROOT = Path(__file__).parents[3]
 APP_DIR = ROOT / "data/app"
 MAX_ROWS = 500  # rows returned to the UI; the row count is always the full count
+AGENT_MAX_ROWS = 10_000  # rows any agent query may fetch from the database (T15.3)
 DEFAULT_MODEL = "claude-opus-5-5"  # best tuning accuracy (docs/agent_v_results.md)
 DEFAULT_NARRATOR_MODEL = "claude-haiku-5-5"
 DEFAULT_CONFIG = "agent_vu"  # vote; flag unless all agree, with an optional question
@@ -84,6 +94,7 @@ class Answer:
   agreement: float | None = None
   parent_id: str | None = None
   narrator_fallback: bool = False  # the template replaced a text that cited unknown numbers
+  masked_columns: list[str] = field(default_factory=list)  # sensitive values hidden (T15.6)
 
   @property
   def flagged(self) -> bool:
@@ -114,12 +125,14 @@ class AnalystService:
     store: UsageStore,
     memory: ClarificationStore | None = None,
     model: str = "",
+    sensitive: dict[str, set[str]] | None = None,
   ):
     self.apps = apps
     self.narrate = narrate
     self.store = store
     self.memory = memory
     self.model = model
+    self.sensitive = load_sensitive() if sensitive is None else sensitive
     self._pending: dict[str, _Pending] = {}
     self._lock = threading.Lock()
 
@@ -130,6 +143,7 @@ class AnalystService:
     ANALYST_MODEL (claude-opus-5-5), ANALYST_NARRATOR_MODEL (claude-haiku-5-5),
     ANALYST_CONFIG (agent_vu), ANALYST_K (the config's K), ANALYST_THRESHOLD (the config's).
     """
+    init_tracing("analyst-app")  # spans to Langfuse when LANGFUSE_* are set (T16)
     model = os.getenv("ANALYST_MODEL", DEFAULT_MODEL)
     config: AgentConfig = AGENT_CONFIGS[os.getenv("ANALYST_CONFIG", DEFAULT_CONFIG)]
     if os.getenv("ANALYST_K"):
@@ -137,7 +151,11 @@ class AnalystService:
     if os.getenv("ANALYST_THRESHOLD"):
       config = replace(config, threshold=float(os.environ["ANALYST_THRESHOLD"]))
     apps = build_agent_apps(
-      config, model=model, db_ids=available_databases(), trace_dir=APP_DIR / "traces"
+      config,
+      model=model,
+      db_ids=available_databases(),
+      trace_dir=APP_DIR / "traces",
+      runner=ThreadRunner(max_rows=AGENT_MAX_ROWS),
     )
     narrator_client = AnthropicClient(
       model=os.getenv("ANALYST_NARRATOR_MODEL", DEFAULT_NARRATOR_MODEL),
@@ -201,6 +219,18 @@ class AnalystService:
       raise KeyError(f"unknown database {db_id!r}")
     if not question:
       raise ValueError("the question is empty")
+    refusal = refusal_for(question)
+    if refusal is not None:  # never reaches the model: a data change or a secret was asked for
+      answer = Answer(
+        query_id=uuid.uuid4().hex[:16],
+        db_id=db_id,
+        question=question,
+        status="abstained",
+        text=refusal,
+        steps=[{"node": "finish", "summary": "refused by the request policy", "latency_s": 0.0}],
+      )
+      self._log(answer, session_id, user_name)
+      return answer
     evidence, used = self._saved_evidence(db_id, question)
     return self._run(
       db_id, question, evidence, used, session_id, user_name, after_answer=False, parent=None
@@ -365,23 +395,33 @@ class AnalystService:
         answer.text = "The query could not be run again to fetch the rows."
       else:
         answer.columns = list(result.columns or [])
-        answer.row_count = len(result.rows)
-        answer.truncated = answer.row_count > MAX_ROWS
-        answer.rows = [[_json_safe(v) for v in row] for row in result.rows[:MAX_ROWS]]
+        hidden = masked_columns(answer.sql, answer.columns, self.sensitive.get(db_id, set()))
+        rows = mask_rows(result.rows, hidden)
+        answer.masked_columns = [answer.columns[i] for i in hidden]
+        if hidden:
+          notes.append(
+            "Values in " + ", ".join(answer.masked_columns) + " are masked as sensitive data."
+          )
+        answer.row_count = len(rows)
+        answer.truncated = answer.row_count > MAX_ROWS or getattr(result, "truncated", False)
+        answer.rows = [[_json_safe(v) for v in row] for row in rows[:MAX_ROWS]]
         try:
-          narration = self.narrate(
-            question,
-            answer.sql,
-            answer.columns,
-            result.rows,
-            len(result.rows),
-            answer.confidence if outcome == "low_confidence" else None,
-            notes if outcome == "low_confidence" else None,
-          )
+          with tracer().start_as_current_span("analyst.narrate") as span:
+            narration = self.narrate(
+              question,
+              answer.sql,
+              answer.columns,
+              rows,
+              len(rows),
+              answer.confidence if outcome == "low_confidence" else None,
+              notes if outcome == "low_confidence" else None,
+            )
+            for usage in narration.usage:
+              span.set_attributes(usage_attributes(usage))
+            span.set_attribute("analyst.narrator_fallback", narration.fallback)
         except Exception:  # the answer is already computed: a narrator outage must not lose it
-          narration = Narration(
-            text=template_answer(answer.columns, result.rows, len(result.rows)), fallback=True
-          )
+          fallback_text = template_answer(answer.columns, rows, len(rows))
+          narration = Narration(text=fallback_text, fallback=True)
         answer.text = narration.text
         for usage in narration.usage:
           tokens.append(usage)

@@ -26,3 +26,11 @@ thin model interface.
 - Resuming from a checkpoint runs the later steps again, so model calls may return different
   output. Exact replay also needs recorded model responses.
 - We write and maintain the graph, state schema and retry rules ourselves.
+
+## Update, 2026-12-23
+
+The graph still uses the in-memory checkpointer; the Postgres one is not installed. Replay works
+without it: every run writes a trace file, `scripts/run_agent.py` records and replays one question
+exactly, and the eval response cache (docs/ci.md) replays model replies. The planner, critic loop
+and narrator described above exist; the deployed agent uses the candidate vote instead of the
+critic loop (ADR 0002).

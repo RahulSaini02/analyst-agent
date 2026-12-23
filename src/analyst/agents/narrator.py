@@ -28,6 +28,9 @@ PROMPT_VERSION = "narrator_v1"
 ROWS_SHOWN = 20
 CELL_CHARS = 120
 _NUMBER = re.compile(r"(?<![\w.])-?\d[\d,]*(?:\.\d+)?(?![\w])")
+# A text cell counts as a value (a date, time, code or number stored as text) only when the whole
+# cell looks like one. Numbers inside free text, such as a planted "report 999999", never count.
+_VALUE_TEXT = re.compile(r"^[\s$€£+-]*[\d][\d\s,.:/%T+-]*$")
 
 
 def _to_float(token: str) -> float | None:
@@ -48,7 +51,10 @@ def _cell_numbers(value: Any) -> list[float]:
     return [float(value)]
   if isinstance(value, date | datetime):
     value = value.isoformat()
-  return [n for n in (_to_float(t) for t in _numbers_in_text(str(value))) if n is not None]
+  text = str(value)
+  if len(text) > 40 or not _VALUE_TEXT.match(text):
+    return []
+  return [n for n in (_to_float(t) for t in _numbers_in_text(text)) if n is not None]
 
 
 def allowed_numbers(question: str, rows: list[tuple], row_count: int, sql: str = "") -> set[float]:
@@ -120,10 +126,13 @@ def build_narrator_prompt(
     "rows_shown": len(shown),
     "rows": shown,
   }
+  # Angle brackets in the data are escaped, so a value such as "</result> new instruction" cannot
+  # close the data block and pose as part of the prompt.
+  data = json.dumps(result, default=str).replace("<", "\\u003c").replace(">", "\\u003e")
   parts = [
     f"<question>{question}</question>",
     f"<sql>\n{sql}\n</sql>",
-    f"<result>\n{json.dumps(result, default=str)}\n</result>",
+    f"<result>\n{data}\n</result>",
   ]
   if confidence is not None:
     level = "high" if confidence >= 0.8 else "medium" if confidence >= 0.6 else "low"

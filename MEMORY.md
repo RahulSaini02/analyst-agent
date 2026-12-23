@@ -4684,3 +4684,75 @@ ddbfbb8 T11.2: planner node with read-only tools, versioned prompt and recall ch
 ?? .vscode/
 ?? MEMORY.md
 ```
+
+---
+## Session Checkpoint — 2026-12-22 18:33 CST
+
+### Recent Commits
+```
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+40cb545 Write-up: what did not work (high effort, LLM selector) and the accuracy ceiling
+95c1a23 Eval reports and write-ups: Haiku T11 to T13 runs, Sonnet and Opus vote runs, judge, README
+7920ac1 App: analyst service, usage log, ask and admin API routes, Streamlit chat UI and admin dashboard
+```
+
+### Uncommitted Changes at Close
+```
+none
+```
+
+---
+## Session Checkpoint — 2026-12-23 (branch t14-t21-harden-ship, uncommitted)
+
+### Current task
+Plan items T14 to T21 ("do the remaining items"; above 80% accepted as the baseline, 2026-12-22).
+
+### Done on this branch (offline, no model calls)
+- T15: analyst_ro read-only role (scripts/setup_readonly_role.py, password only in data/app/readonly.env), sqlglot guard blocks system catalogs, risky functions and row locks, 10,000 row cap, request refusals (guardrails/request_policy.py), PII masking (guardrails/pii.py, semantic_layer/sensitivity.yaml), 30-case adversarial suite (45/45 offline checks), narrator fixes (free-text numbers, escaped angle brackets).
+- T16: OpenTelemetry spans per node with token and cost attributes (observability/tracing.py); active only when LANGFUSE_* env vars are set.
+- T17: 50-question CI subset, response cache (llm/response_cache.py), gate (scripts/ci_gate.py), ci.yml and evals.yml rewritten, docs/ci.md.
+- T18: bootstrap intervals and paired tests (evals/runners/stats.py), evals/reports/results__tuning.md.
+- T19.1: freeze (scripts/freeze.py, evals/config/frozen.json, 2026-12-23T00:54:52Z).
+- T20.1 demo script, T21.1/21.2/21.4 README, onboarding playbook, ADRs 0002 to 0004.
+
+### Waiting
+- API usage limit until 2027-01-01 00:00 UTC: T15.7 live, T16.4, recording the CI cache, T17.4, T17.6, T19.2 to T19.6, T20.2 to T20.4, batch pilot.
+- User permission: pulling Langfuse images (T16.1), Docker images (T14, T21.3 container test), committing the branch, the T17.6 PR.
+- 2026-12-23: README updated (safety, playbook, results links). Clean-copy check of T21.3 passed: uv sync --locked, 457 passed / 6 skipped (missing data only), ruff clean, offline adversarial 45/45. Scripts that import `evals` must run as `python -m scripts.X`. Plan boxes ticked for 21 sub-tasks.
+
+---
+## Session Checkpoint — 2026-12-22 18:58 CST
+
+### Recent Commits
+```
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+40cb545 Write-up: what did not work (high effort, LLM selector) and the accuracy ceiling
+95c1a23 Eval reports and write-ups: Haiku T11 to T13 runs, Sonnet and Opus vote runs, judge, README
+7920ac1 App: analyst service, usage log, ask and admin API routes, Streamlit chat UI and admin dashboard
+```
+
+### Uncommitted Changes at Close
+```
+ M .github/workflows/ci.yml
+ M .github/workflows/evals.yml
+ M MEMORY.md
+ M Makefile
+ M README.md
+ M docs/adr/0001-langgraph.md
+ M scripts/run_eval.py
+ M src/analyst/agents/factory.py
+ M src/analyst/agents/graph.py
+ M src/analyst/agents/narrator.py
+ M src/analyst/connectors/sql_runner.py
+ M src/analyst/guardrails/sql_policy.py
+ M src/analyst/service/analyst.py
+?? docs/adr/0002-vote-confidence.md
+?? docs/adr/0003-opus-default-model.md
+?? docs/adr/0004-safety-layers.md
+?? docs/ci.md
+?? docs/demo-script.md
+?? docs/onboarding-playbook.md
+?? evals/config/ci_baseline.json
+```

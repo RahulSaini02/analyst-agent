@@ -1,12 +1,26 @@
 name: CI
 
-# Disabled for now: runs only when started by hand from the Actions tab.
-# Restore push and pull_request triggers (and real jobs) when T1.5 CI is built.
+# Every push to main and every pull request: lint, the offline test suite and the offline
+# adversarial checks. Needs no API key, no BIRD data and no database (those tests skip).
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
 
 jobs:
-  placeholder:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - run: echo "CI not set up yet"
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
+      - name: Tests
+        run: uv run pytest -q
+      - name: Adversarial suite (offline)
+        run: uv run python -m scripts.run_adversarial

@@ -1,4 +1,4 @@
-.PHONY: up down logs psql reset test lint api review-ui app
+.PHONY: up down logs psql reset test lint api review-ui app readonly-role adversarial results freeze
 
 up:
 	docker compose up -d
@@ -30,3 +30,15 @@ review-ui:
 
 app:
 	uv run streamlit run apps/ui/app.py --server.address 127.0.0.1 --server.port 8501
+
+readonly-role:
+	uv run python -m scripts.setup_readonly_role
+
+adversarial:
+	uv run python -m scripts.run_adversarial
+
+results:
+	uv run python -m scripts.make_results
+
+freeze:
+	uv run python -m scripts.freeze

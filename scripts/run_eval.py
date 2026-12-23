@@ -23,6 +23,7 @@ and held-out failures must not be read before the final run (T19).
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -31,6 +32,7 @@ from analyst.agents.factory import AGENT_CONFIGS, build_agent_predictor, predict
 from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.baseline import CONDITIONS, make_single_call_predictor
 from analyst.llm.client import AnthropicClient
+from analyst.observability.tracing import init_tracing
 from analyst.semantic.render import SEMANTIC_LAYER_DIR
 from evals.runners.harness import gold_predictor, run_eval
 from evals.runners.loader import load_questions, load_unstable_ids
@@ -66,9 +68,19 @@ def main() -> None:
   parser.add_argument("--trace-dir", type=Path, default=None, help="agent conditions: trace files")
   parser.add_argument("--chunk", type=int, default=30, help="agent conditions: score every N")
   parser.add_argument(
+    "--questions", type=Path, default=None, help="JSON with question_ids to run (CI subset)"
+  )
+  parser.add_argument(
+    "--response-cache", type=Path, default=None, help="agent conditions: replay cache directory"
+  )
+  parser.add_argument(
+    "--cache-only", action="store_true", help="with --response-cache: never call the model"
+  )
+  parser.add_argument(
     "--no-resume-traces", action="store_true", help="agent conditions: rerun complete traces too"
   )
   args = parser.parse_args()
+  init_tracing("analyst-evals")  # spans to Langfuse when LANGFUSE_* are set (T16)
   agent = AGENT_CONFIGS.get(args.condition)
   if args.out is None:
     if args.condition == "gold":
@@ -104,6 +116,11 @@ def main() -> None:
     print(f"no semantic layer, skipped: {len(questions) - len(with_layer)} questions")
     questions = with_layer
 
+  if args.questions is not None:
+    wanted = set(json.loads(args.questions.read_text(encoding="utf-8"))["question_ids"])
+    questions = [q for q in questions if q.question_id in wanted]
+    print(f"question subset {args.questions.name}: {len(questions)} questions")
+
   if args.tuning_only:
     tuning_dbs = set(load_split().tuning)
     kept = [q for q in questions if q.db_id in tuning_dbs]
@@ -124,6 +141,8 @@ def main() -> None:
       db_ids=sorted({q.db_id for q in questions}),
       max_tokens=args.max_tokens,
       trace_dir=trace_dir,
+      cache_dir=args.response_cache,
+      cache_read_only=args.cache_only,
     )
     # Resume: questions whose trace file is complete (same writer prompt) are not run again.
     from_traces = {}

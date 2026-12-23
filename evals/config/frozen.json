@@ -1,0 +1,31 @@
+{
+  "frozen_at": "2026-12-23T00:54:52+00:00",
+  "config": {
+    "name": "agent_vu",
+    "use_planner": false,
+    "planner_prompt": "planner_v1",
+    "keep_approach": true,
+    "critic": false,
+    "use_evidence": false,
+    "ask": false,
+    "threshold": 1.0,
+    "k": 5,
+    "writer_prompt": "sql_writer_v2",
+    "writer_effort": "medium",
+    "thinking": "adaptive",
+    "gate_mode": "flag_ask"
+  },
+  "model": "claude-opus-5-5",
+  "narrator_model": "claude-haiku-5-5",
+  "prompts": {
+    "sql_writer_v2": "6b3100a46e57dad84329a811e8b545f66c7126b3fb233a92063bb6b250455764",
+    "clarify_v1": "399aab1b26e02e9ea67172a7ea4e000bb49a4c51d82f0275c4ee399d463e8c75",
+    "narrator_v1": "7baf357594df283e3fa00e65931e3a5a6ce06e6c7c3f443cab5de99ad66bb626",
+    "semantic_draft_v1": "636946af1d1091e225f65b59d4f7ae07893abe722707231e84a8fa593fde99fe"
+  },
+  "files": {
+    "evals/config/split.json": "adf59f49d3233ed6b9c32da71b086b509d368fa2e54c3cf74a2cbb35538498c1",
+    "semantic_layer/sensitivity.yaml": "ffec83abda78af26099d00e1db1f27ed8729b7e67546680edd7de745403575fc"
+  },
+  "layer_process": "draft with semantic_draft_v1, then human review in the review UI"
+}

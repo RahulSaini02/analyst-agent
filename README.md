@@ -26,8 +26,9 @@ admin dashboard, with a trace file per run for replay.
 | Vote agent, Sonnet 5.5 | 58.6% | 62.7% | 67.0% | 73.6% |
 | **Vote agent, Opus 5.5 (deployed)** | **80.1%** | **83.7%** | **90.7%** | **86.8% (95% CI 82.7 to 90.0)** |
 
-Tuning numbers only: the 3 held-out databases are sealed until the final run. Details, paired
-tests, the gold-error analysis and caveats (including possible benchmark contamination) are in
+Tuning numbers only: the 3 held-out databases are sealed until the final run. Every number with
+its 95% interval and a verdict per comparison: [evals/reports/results__tuning.md](evals/reports/results__tuning.md).
+Analysis, the gold-error audit and caveats (including possible benchmark contamination):
 [docs/agent_v_results.md](docs/agent_v_results.md).
 
 ## Quickstart
@@ -37,10 +38,22 @@ Needs Docker, [uv](https://docs.astral.sh/uv/) and an Anthropic API key.
 ```bash
 make up                                   # Postgres 16 on 127.0.0.1:5433
 uv sync
-uv run python -m scripts.load_datasets    # BIRD Mini-Dev into Postgres
+uv run python -m scripts.load_datasets    # BIRD Mini-Dev into Postgres (minidev_0703.zip in data/)
+make readonly-role                        # the SELECT-only role every agent query uses
 # add the line ANTHROPIC_API_KEY=<your key> to .env (git-ignored)
 make app                                  # the app on http://127.0.0.1:8501
 ```
+
+To onboard your own database, follow [docs/onboarding-playbook.md](docs/onboarding-playbook.md).
+
+## Safety
+
+Enforced in code, in layers ([ADR 0004](docs/adr/0004-safety-layers.md)): requests to change
+data or reveal secrets are refused before any model call; a sqlglot guard allows one SELECT and
+no system catalogs or risky functions; the `analyst_ro` database role can only read; app queries
+fetch at most 10,000 rows; database values reach the narrator as escaped data and it cannot cite
+numbers that are not in the result; sensitive columns are masked. `make adversarial` runs the
+30-case suite of write attempts, prompt injections and out-of-scope requests.
 
 ## The app (`make app`)
 
@@ -87,7 +100,14 @@ Conditions live in `src/analyst/llm/baseline.py` (single call) and `src/analyst/
 ```bash
 uv run pytest          # all tests (offline: fake models and databases)
 uv run ruff check .    # lint
+make results           # results table with intervals and verdicts
 ```
+
+CI runs lint, tests and the offline safety suite on every pull request, and the eval gate on
+prompt or agent changes ([docs/ci.md](docs/ci.md)). Tracing: set `LANGFUSE_HOST`,
+`LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to send one OpenTelemetry span per agent step,
+with tokens and cost, to Langfuse. Decisions: [docs/adr](docs/adr). Demo plan:
+[docs/demo-script.md](docs/demo-script.md).
 
 Layout: `src/analyst/agents` (graph, candidates and vote, gate, clarify, narrator),
 `src/analyst/service` (what the apps call), `src/analyst/observability` (prices, usage log),

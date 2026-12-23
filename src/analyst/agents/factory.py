@@ -31,7 +31,9 @@ from analyst.agents.tools import ToolContext
 from analyst.agents.trace import TraceDir, read_trace
 from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.client import AnthropicClient
+from analyst.llm.response_cache import CachedClient
 from analyst.llm.types import Prediction
+from analyst.observability.tracing import run_span
 
 TIMEOUT_MS = 60_000
 
@@ -116,17 +118,22 @@ AGENT_CONFIGS: dict[str, AgentConfig] = {
 
 
 class ThreadRunner:
-  """A SQL runner with one read-only connection per thread (psycopg connections are not shared)."""
+  """A SQL runner with one read-only connection per thread (psycopg connections are not shared).
 
-  def __init__(self, timeout_ms: int = TIMEOUT_MS):
+  max_rows caps what one query may fetch (the app sets it; evals leave it off so results compare
+  in full against the gold result).
+  """
+
+  def __init__(self, timeout_ms: int = TIMEOUT_MS, max_rows: int | None = None):
     self.timeout_ms = timeout_ms
+    self.max_rows = max_rows
     self._local = threading.local()
 
   def __call__(self, sql: str):
     conn = getattr(self._local, "conn", None)
     if conn is None or conn.closed:
       conn = self._local.conn = connect_readonly()
-    return run_sql(conn, sql, timeout_ms=self.timeout_ms)
+    return run_sql(conn, sql, timeout_ms=self.timeout_ms, max_rows=self.max_rows)
 
 
 def summarize_run(final: AgentState) -> dict:
@@ -251,7 +258,12 @@ class AgentApps:
     if self.traces is not None:
       self.traces.path(state["run_id"]).unlink(missing_ok=True)  # a rerun starts a fresh trace
     config_ = {"recursion_limit": RECURSION_LIMIT, "configurable": {"thread_id": state["run_id"]}}
-    return graph.invoke(state, config_)
+    with run_span(state, self.config.name, self.prompt_version) as span:
+      final = graph.invoke(state, config_)
+      span.set_attribute("analyst.outcome", str(final.get("outcome") or ""))
+      if final.get("confidence") is not None:
+        span.set_attribute("analyst.confidence", float(final["confidence"]))
+      return final
 
 
 def build_agent_apps(
@@ -264,19 +276,31 @@ def build_agent_apps(
   extra_nodes: Callable[[AgentConfig, dict], dict] | None = None,
   client_factory: Callable[[str], object] | None = None,
   runner: Callable | None = None,
+  extra_contexts: dict[str, ToolContext] | None = None,
+  cache_dir: Path | None = None,
+  cache_read_only: bool = False,
 ) -> AgentApps:
-  """Wire clients, tool contexts, the database runner and the graphs for one condition."""
+  """Wire clients, tool contexts, the database runner and the graphs for one condition.
+
+  extra_contexts adds databases that are not BIRD databases (the adversarial redteam table).
+  cache_dir puts every model client behind the response cache (CI replays; cache_read_only never
+  calls the model).
+  """
   thinking = {"type": config.thinking}
 
   def client(effort: str):
     if client_factory is not None:
       return client_factory(effort)
     effort_ = effort if config.thinking == "adaptive" else None
-    return AnthropicClient(model=model, max_tokens=max_tokens, thinking=thinking, effort=effort_)
+    real = AnthropicClient(model=model, max_tokens=max_tokens, thinking=thinking, effort=effort_)
+    if cache_dir is not None:
+      return CachedClient(real, cache_dir, read_only=cache_read_only)
+    return real
 
   conn = connect_readonly()
   contexts = {db: ToolContext.load(db, conn) for db in db_ids}  # reads schema once, main thread
   conn.close()
+  contexts.update(extra_contexts or {})
   runner = runner or ThreadRunner()
   context_for = contexts.__getitem__
 
@@ -359,6 +383,8 @@ def build_agent_predictor(
   extra_nodes: Callable[[AgentConfig, dict], dict] | None = None,
   client_factory: Callable[[str], object] | None = None,
   runner: Callable | None = None,
+  cache_dir: Path | None = None,
+  cache_read_only: bool = False,
 ):
   """Return predict(question) -> Prediction for one agent condition.
 
@@ -374,6 +400,8 @@ def build_agent_predictor(
     extra_nodes=extra_nodes,
     client_factory=client_factory,
     runner=runner,
+    cache_dir=cache_dir,
+    cache_read_only=cache_read_only,
   )
   prompt_version = apps.prompt_version
 

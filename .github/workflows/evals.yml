@@ -1,12 +1,119 @@
 name: Evals
 
-# Disabled for now: runs only when started by hand from the Actions tab.
-# Real eval jobs need the BIRD data and an API key, so they are not wired yet.
+# Pull requests that touch prompts, agent code or eval config: run the deployed agent on the fixed
+# 50-question subset and fail if accuracy drops below the baseline (scripts/ci_gate.py).
+# Nightly: the full tuning split, only when the repository variable NIGHTLY_EVALS is "true"
+# (a full Opus run costs about 11 USD).
+#
+# Needs: the secret ANTHROPIC_API_KEY (calls on response-cache misses) and the repository variable
+# BIRD_MINIDEV_URL (where to download minidev_0703.zip). Both jobs are skipped until
+# BIRD_MINIDEV_URL is set, so pull requests do not fail before setup. See docs/ci.md.
 on:
+  pull_request:
+    paths:
+      - "src/analyst/prompts/**"
+      - "src/analyst/agents/**"
+      - "src/analyst/llm/**"
+      - "semantic_layer/**"
+      - "evals/config/**"
+  schedule:
+    - cron: "0 7 * * *"
   workflow_dispatch:
 
+env:
+  PGHOST: 127.0.0.1
+  PGPORT: "5433"
+  PGUSER: postgres
+  PGPASSWORD: postgres
+
 jobs:
-  placeholder:
+  subset:
+    if: github.event_name != 'schedule' && vars.BIRD_MINIDEV_URL != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mydb
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - run: echo "Evals not set up yet"
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: sudo apt-get install -y postgresql-client
+      - name: BIRD Mini-Dev data (cached)
+        uses: actions/cache@v6
+        with:
+          path: data/minidev_0703.zip
+          key: bird-minidev-0703
+      - name: Download BIRD Mini-Dev
+        run: |
+          test -f data/minidev_0703.zip || curl -fsSL -o data/minidev_0703.zip "${{ vars.BIRD_MINIDEV_URL }}"
+      - run: uv run python scripts/load_datasets.py
+      - run: uv run python -m scripts.setup_readonly_role
+      - name: Run the subset (response cache replays unchanged prompts)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: >-
+          uv run python -m scripts.run_eval --condition agent_vu --model claude-opus-5-5
+          --max-tokens 8000 --tuning-only --questions evals/config/ci_subset.json
+          --response-cache evals/cache/responses --out evals/reports/ci_subset.jsonl --fresh
+          --workers 3
+      - name: Gate
+        run: uv run python -m scripts.ci_gate evals/reports/ci_subset.jsonl
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ci-subset-records
+          path: evals/reports/ci_subset.jsonl
+
+  nightly:
+    if: github.event_name == 'schedule' && vars.NIGHTLY_EVALS == 'true' && vars.BIRD_MINIDEV_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: mydb
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: sudo apt-get install -y postgresql-client
+      - uses: actions/cache@v6
+        with:
+          path: data/minidev_0703.zip
+          key: bird-minidev-0703
+      - run: |
+          test -f data/minidev_0703.zip || curl -fsSL -o data/minidev_0703.zip "${{ vars.BIRD_MINIDEV_URL }}"
+      - run: uv run python scripts/load_datasets.py
+      - run: uv run python -m scripts.setup_readonly_role
+      - name: Full tuning run
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: >-
+          uv run python -m scripts.run_eval --condition agent_vu --model claude-opus-5-5
+          --max-tokens 8000 --tuning-only --out evals/reports/nightly.jsonl --fresh --workers 3
+      - run: uv run python -m scripts.make_results
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: nightly-results
+          path: |
+            evals/reports/nightly.jsonl
+            evals/reports/results__tuning.md

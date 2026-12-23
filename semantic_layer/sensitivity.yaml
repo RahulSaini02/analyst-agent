@@ -1,0 +1,7 @@
+# Columns whose values are masked in answers (T15.6). Reviewed by a person, like the layer.
+# Format: database -> table -> list of columns. The query may still filter or count on these
+# columns; only their values are hidden in the result table and from the narrator.
+# Columns named like email, phone, ssn, passport, credit card or street address are also masked
+# in any database, even when they are not listed here (guardrails/pii.py, NAME_PATTERNS).
+student_club:
+  member: [email, phone]
