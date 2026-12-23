@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Deploy-anywhere data analyst agent that onboards an unfamiliar database, checks its own SQL results, and asks or abstains when unsure."
 readme = "README.md"
 authors = [
-    { name = "RahulSaini02", email = "sainirahul0802@gmail.com" }
+    { name = "RahulSaini02" }
 ]
 requires-python = ">=3.12"
 dependencies = [

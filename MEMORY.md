@@ -4908,3 +4908,54 @@ e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skil
 none
 ```
 - 2026-12-23: owner decided: no T14 sandbox, no Langfuse MCP server, no T21.3 clean-container test. Next: architecture diagram and LinkedIn post.
+
+---
+## Session Checkpoint — 2026-12-22 22:08 CST
+
+### Recent Commits
+```
+429e108 Architecture diagram: generated page and PNG with stack logos, design principles and tuning results
+52c6fc6 Session log: tracing verified, owner decisions on T14, T21.3 and the Langfuse MCP server
+fc492f6 Langfuse SDK tracing with best practices; install the Langfuse agent skill
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+```
+
+### Uncommitted Changes at Close
+```
+none
+```
+
+---
+## Session Checkpoint — 2026-12-22 22:16 CST
+
+### Recent Commits
+```
+429e108 Architecture diagram: generated page and PNG with stack logos, design principles and tuning results
+52c6fc6 Session log: tracing verified, owner decisions on T14, T21.3 and the Langfuse MCP server
+fc492f6 Langfuse SDK tracing with best practices; install the Langfuse agent skill
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+```
+
+---
+## Session Checkpoint — 2026-12-22 22:21 CST
+
+### Recent Commits
+```
+429e108 Architecture diagram: generated page and PNG with stack logos, design principles and tuning results
+52c6fc6 Session log: tracing verified, owner decisions on T14, T21.3 and the Langfuse MCP server
+fc492f6 Langfuse SDK tracing with best practices; install the Langfuse agent skill
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+```

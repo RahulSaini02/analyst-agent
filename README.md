@@ -122,6 +122,17 @@ runs are traces named `run-agent` in the `evaluation` environment, and thumbs up
 score `user-feedback`. `make trace-smoke` sends three test turns without calling the model.
 `make langfuse-down` stops it.
 
+## Data and licenses
+
+- Code: MIT, see [LICENSE](LICENSE).
+- Evaluation data: [BIRD Mini-Dev](https://github.com/bird-bench/mini_dev) (CC BY-SA 4.0). The
+  dataset itself is not in this repository; download `minidev_0703.zip` into `data/`. Files derived
+  from it, namely the eval records and reports in `evals/reports/`, the semantic layers in
+  `semantic_layer/` and the review log in `audit/`, contain BIRD questions, SQL and sample values
+  and are shared under CC BY-SA 4.0 with attribution to the BIRD authors.
+- Diagram logos: [Simple Icons](https://simpleicons.org) (CC0); trademarks belong to their owners.
+- `.claude/skills/langfuse/`: the Langfuse agent skill (MIT), source and commit in its `SOURCE.txt`.
+
 Layout: `src/analyst/agents` (graph, candidates and vote, gate, clarify, narrator),
 `src/analyst/service` (what the apps call), `src/analyst/observability` (prices, usage log),
 `apps/ui` (Streamlit app), `apps/api` (FastAPI), `evals/runners` (scoring, dashboard, judge).

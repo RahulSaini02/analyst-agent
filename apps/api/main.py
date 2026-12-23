@@ -24,7 +24,7 @@ from evals.runners import dashboard
 
 
 class Reviewer(BaseModel):
-    name: str = Field(min_length=1, examples=["Rahul Saini"])
+    name: str = Field(min_length=1, examples=["Jordan Lee"])
     id: str | None = Field(None, description="Email or employee id", examples=["rahul@example.com"])
     role: str | None = Field(None, examples=["data steward"])
 
