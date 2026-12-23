@@ -4890,3 +4890,21 @@ e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skil
 ?? docs/adr/0005-langfuse-tracing.md
 ?? scripts/trace_smoke.py
 ```
+
+---
+## Session Checkpoint — 2026-12-22 21:47 CST
+
+### Recent Commits
+```
+fc492f6 Langfuse SDK tracing with best practices; install the Langfuse agent skill
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+```
+
+### Uncommitted Changes at Close
+```
+none
+```
+- 2026-12-23: owner decided: no T14 sandbox, no Langfuse MCP server, no T21.3 clean-container test. Next: architecture diagram and LinkedIn post.
