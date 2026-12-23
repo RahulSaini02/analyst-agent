@@ -5,3 +5,9 @@
 # in any database, even when they are not listed here (guardrails/pii.py, NAME_PATTERNS).
 student_club:
   member: [email, phone]
+# Held-out databases, added 2026-12-23 with the same rule as student_club: mask contact and
+# locating details of real people, not names, and not columns used in averages (age).
+california_schools:
+  schools: [mailstrabr, ext]
+codebase_community:
+  users: [aboutme, websiteurl, location, profileimageurl, accountid]

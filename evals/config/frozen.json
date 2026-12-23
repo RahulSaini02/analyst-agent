@@ -1,5 +1,5 @@
 {
-  "frozen_at": "2026-12-23T00:54:52+00:00",
+  "frozen_at": "2026-12-23T01:37:22+00:00",
   "config": {
     "name": "agent_vu",
     "use_planner": false,
@@ -25,7 +25,7 @@
   },
   "files": {
     "evals/config/split.json": "adf59f49d3233ed6b9c32da71b086b509d368fa2e54c3cf74a2cbb35538498c1",
-    "semantic_layer/sensitivity.yaml": "ffec83abda78af26099d00e1db1f27ed8729b7e67546680edd7de745403575fc"
+    "semantic_layer/sensitivity.yaml": "dc03b5ec3b1cce577ff2db0a3d508c0e7482295a4adc673c945f37889f5c6191"
   },
   "layer_process": "draft with semantic_draft_v1, then human review in the review UI"
 }

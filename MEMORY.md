@@ -4756,3 +4756,39 @@ e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skil
 ?? docs/onboarding-playbook.md
 ?? evals/config/ci_baseline.json
 ```
+- 2026-12-23: committed 82926e4 and 3ee3f52, main pushed, CI green (run 51218639307). Local Langfuse v4.103.0 running (make langfuse-up, http://localhost:3000, secrets in data/langfuse/langfuse.env). .claude/settings.local.json sets DATABASE_URL and placeholder LANGFUSE_* for Claude Code sessions; tracing now prefers .env values. Held-out pre-review subagent started (report: scratchpad heldout_review/report.md), read-only, no questions/evidence/gold.
+
+---
+## Session Checkpoint — 2026-12-22 19:29 CST
+
+### Recent Commits
+```
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+40cb545 Write-up: what did not work (high effort, LLM selector) and the accuracy ceiling
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+```
+- 2026-12-23: held-out review prep done (read-only, audit trail clean, 3 claims spot-checked). Kept at data/review/heldout_review_prep.md (git-ignored). Open decisions: use it in T19.2 or not, outside docs during review, sensitivity entries for held-out dbs (would need re-freeze).
+
+---
+## Session Checkpoint — 2026-12-22 19:31 CST
+
+### Recent Commits
+```
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+40cb545 Write-up: what did not work (high effort, LLM selector) and the accuracy ceiling
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+```
