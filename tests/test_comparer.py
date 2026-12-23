@@ -3,7 +3,12 @@ from decimal import Decimal
 
 import pytest
 
-from evals.runners.comparer import MAX_TOLERANT_ROWS, compare_results, is_ordered_query
+from evals.runners.comparer import (
+    MAX_TOLERANT_ROWS,
+    compare_results,
+    compare_results_set,
+    is_ordered_query,
+)
 
 
 def test_identical_rows_match():
@@ -105,3 +110,17 @@ def test_is_ordered_query_top_level_only():
     assert not is_ordered_query("SELECT a FROM t")
     assert not is_ordered_query("SELECT a FROM (SELECT a FROM t ORDER BY a LIMIT 5) AS s")
     assert not is_ordered_query("SELECT a FROM t WHERE a IN (SELECT a FROM u ORDER BY a)")
+
+
+def test_set_comparison_ignores_order_and_duplicates():
+    assert compare_results_set([(2,), (1,), (1,)], [(1,), (2,)])
+    assert not compare_results([(2,), (1,), (1,)], [(1,), (2,)], ordered=False)
+
+
+def test_set_comparison_keeps_columns_and_float_tolerance():
+    assert compare_results_set([(Decimal("1.5"), "a")], [(1.5000001, "a")])
+    assert not compare_results_set([("a", 1)], [(1, "a")])  # column order still matters
+    assert not compare_results_set([(1,)], [(2,)])
+    assert not compare_results_set(None, [(1,)])
+    with pytest.raises(ValueError):
+        compare_results_set([(1,)], None)

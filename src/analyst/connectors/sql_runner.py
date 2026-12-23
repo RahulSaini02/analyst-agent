@@ -16,6 +16,7 @@ class RunResult:
     error: str | None  # None if it succeeded
     error_type: str | None  # "timeout" | "syntax" | "readonly_violation" | "db_error"
     latency_s: float
+    columns: list[str] | None = None  # result column names, None if the query failed
 
 
 def connect_readonly() -> psycopg.Connection:
@@ -35,12 +36,13 @@ def connect_readonly() -> psycopg.Connection:
 def run_sql(conn: psycopg.Connection, sql: str, timeout_ms: int = 30_000) -> RunResult:
     """Run one query and return rows or a categorized error, never raise."""
     start = time.perf_counter()
-    rows, error, error_type = None, None, None
+    rows, error, error_type, columns = None, None, None, None
     try:
         with conn.cursor() as cur:
             cur.execute(f"SET LOCAL statement_timeout = {int(timeout_ms)}")
             cur.execute(sql)  # no params, so % in LIKE '%x%' is left alone
             rows = cur.fetchall()
+            columns = [d.name for d in cur.description] if cur.description else []
     except errors.QueryCanceled as e:  # must come before OperationalError
         error, error_type = str(e), "timeout"
     except errors.ReadOnlySqlTransaction as e:
@@ -51,4 +53,4 @@ def run_sql(conn: psycopg.Connection, sql: str, timeout_ms: int = 30_000) -> Run
         error, error_type = f"[{e.sqlstate}] {e}", "db_error"
     finally:
         conn.rollback()  # clears a failed transaction so the next query can run
-    return RunResult(rows, error, error_type, time.perf_counter() - start)
+    return RunResult(rows, error, error_type, time.perf_counter() - start, columns)

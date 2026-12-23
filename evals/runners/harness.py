@@ -66,7 +66,10 @@ def run_eval(
             )
 
         prediction = predict(q)
-        pred_result = run(prediction.sql)
+        if prediction.sql.strip():
+            pred_result = run(prediction.sql)
+        else:  # the agent abstained or asked: no SQL to run, and it counts as a miss
+            pred_result = RunResult(None, "no SQL produced", "abstained", 0.0)
         record = make_record(
             q,
             prediction.sql,
@@ -79,6 +82,10 @@ def run_eval(
             model=prediction.model,
             cache_read_tokens=prediction.cache_read_tokens,
             cache_write_tokens=prediction.cache_write_tokens,
+            outcome=prediction.outcome,
+            confidence=prediction.confidence,
+            retries=prediction.retries,
+            clarified=prediction.clarified,
         )
         append_record(out_path, record)
 

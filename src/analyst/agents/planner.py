@@ -214,6 +214,7 @@ def make_planner_node(
   allow_clarify: bool = False,
   max_rounds: int = MAX_ROUNDS,
   prompt_version: str = PROMPT_VERSION,
+  keep_approach: bool = True,
 ):
   """Build the graph node. allow_clarify stays off until T13, when a question can be answered."""
   system = load_system_prompt(prompt_version)
@@ -230,6 +231,8 @@ def make_planner_node(
       max_rounds=max_rounds,
     )
     plan = result.plan
+    if not keep_approach:  # keep only the table choice: the writer gets the focus, not the advice
+      plan = plan.model_copy(update={"approach": ""})
     step = TraceStep(
       index=len(state.get("trace", [])),
       node="plan",
@@ -246,6 +249,7 @@ def make_planner_node(
         "rounds": result.rounds,
         "forced": result.forced,
         "prompt_version": prompt_version,
+        "keep_approach": keep_approach,
         "allow_clarify": allow_clarify,
       },
     )

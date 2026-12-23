@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from analyst.connectors.sql_runner import RunResult
-from evals.runners.comparer import compare_results, is_ordered_query
+from evals.runners.comparer import compare_results, compare_results_set, is_ordered_query
 from evals.runners.loader import Question
 
 
@@ -34,6 +34,13 @@ class EvalRecord:
     # Subsets of input_tokens served from / written to the prompt cache (0 on older runs).
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    # Agent runs only. outcome "" means a single-call run that always answers.
+    outcome: str = ""
+    confidence: float | None = None
+    retries: int = 0
+    clarified: bool = False
+    # BIRD-style score: rows as sets (order and duplicates ignored). None on older runs.
+    set_match: bool | None = None
 
 
 def make_record(
@@ -49,6 +56,10 @@ def make_record(
     model: str = "",
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
+    outcome: str = "",
+    confidence: float | None = None,
+    retries: int = 0,
+    clarified: bool = False,
 ) -> EvalRecord:
     """Score one prediction against the gold rows and package the outcome."""
     match = compare_results(
@@ -71,6 +82,11 @@ def make_record(
         model=model,
         cache_read_tokens=cache_read_tokens,
         cache_write_tokens=cache_write_tokens,
+        outcome=outcome,
+        confidence=confidence,
+        retries=retries,
+        clarified=clarified,
+        set_match=match or compare_results_set(pred_result.rows, gold_rows),
     )
 
 

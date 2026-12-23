@@ -23,10 +23,12 @@ MAX_RETRIES = 3  # the critic may send the SQL writer back this many times
 SAMPLE_ROWS = 20  # rows of a result kept in the state for the critic and the trace
 PREVIEW_CHARS = 500  # longest tool result text kept in a trace step
 
-Node = Literal["plan", "write_sql", "dry_run", "execute", "critic", "finish"]
+Node = Literal[
+  "plan", "write_sql", "dry_run", "execute", "critic", "finish", "candidates", "narrate"
+]
 Route = Literal["answer", "clarify", "refuse"]
 Outcome = Literal["answered", "low_confidence", "clarify", "abstained", "failed"]
-Judge = Literal["rules", "llm"]
+Judge = Literal["rules", "llm", "vote"]
 
 
 class Record(BaseModel):
@@ -73,6 +75,7 @@ class ResultSummary(Record):
   sample_rows: list[list[Any]] = []
   null_counts: list[int] = []  # per column, over all rows
   truncated: bool = False  # True when sample_rows holds fewer rows than row_count
+  duplicate_rows: int = 0  # rows minus distinct rows, over the whole result (a join fan-out sign)
 
 
 class CriticVerdict(Record):
@@ -140,6 +143,7 @@ class AgentState(TypedDict, total=False):
   retries: int  # how many times the SQL writer was sent back
   outcome: Outcome | None
   confidence: float | None
+  clarifying_question: str | None  # set when the run ends asking the user something
   final_sql: str | None
   trace: Annotated[list[TraceStep], operator.add]
 
@@ -159,6 +163,7 @@ def new_state(
     retries=0,
     outcome=None,
     confidence=None,
+    clarifying_question=None,
     final_sql=None,
     trace=[],
   )
@@ -201,7 +206,9 @@ def summarize_rows(rows: list[tuple], columns: list[str] | None = None) -> Resul
   """Cut a result to SAMPLE_ROWS rows, make the values JSON-safe and count NULLs per column."""
   width = len(columns) if columns else (len(rows[0]) if rows else 0)
   null_counts = [0] * width
+  distinct = set()
   for row in rows:
+    distinct.add(tuple(_json_safe(v) for v in row))
     for position, value in enumerate(row[:width]):
       if value is None:
         null_counts[position] += 1
@@ -211,4 +218,5 @@ def summarize_rows(rows: list[tuple], columns: list[str] | None = None) -> Resul
     sample_rows=[[_json_safe(v) for v in row] for row in rows[:SAMPLE_ROWS]],
     null_counts=null_counts,
     truncated=len(rows) > SAMPLE_ROWS,
+    duplicate_rows=len(rows) - len(distinct),
   )

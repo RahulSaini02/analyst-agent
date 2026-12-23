@@ -9,6 +9,10 @@ Rules:
 - Floats are equal within a small tolerance, because float sums can differ in the
   last digits between runs (gold Q1482 does this).
 - Strings and dates compare exactly. NULL equals NULL.
+
+compare_results_set is the BIRD-style score: rows compared as sets, so row order and duplicate
+rows are ignored, as in BIRD's official script (set(pred) == set(gold)). The same float tolerance
+applies. Reports show both; the strict one stays the headline.
 """
 
 from __future__ import annotations
@@ -80,6 +84,29 @@ def compare_results(
 
     # Slow path: match the leftover rows one by one within the float tolerance.
     for p in left_pred:
+        for i, g in enumerate(left_gold):
+            if _rows_close(p, g):
+                del left_gold[i]
+                break
+        else:
+            return False
+    return True
+
+
+def compare_results_set(pred_rows: list[tuple] | None, gold_rows: list[tuple] | None) -> bool:
+    """True if the results are equal as sets of rows (BIRD's official comparison)."""
+    if gold_rows is None:
+        raise ValueError("gold result is missing; the gold SQL failed to run")
+    if pred_rows is None:
+        return False
+    pred = set(_norm_row(r) for r in pred_rows)
+    gold = set(_norm_row(r) for r in gold_rows)
+    if pred == gold:
+        return True
+    if len(pred) != len(gold) or len(pred) > MAX_TOLERANT_ROWS:
+        return False
+    left_gold = list(gold - pred)
+    for p in pred - gold:
         for i, g in enumerate(left_gold):
             if _rows_close(p, g):
                 del left_gold[i]

@@ -42,6 +42,14 @@ def focus_tables(ctx: ToolContext, plan: Plan | None) -> list[str]:
   return chosen + sorted(neighbours - set(chosen))
 
 
+def schema_and_layer(ctx: ToolContext) -> tuple[str, str]:
+  """The whole schema and the whole layer of a database as prompt text (the cached prefix)."""
+  return (
+    "\n\n".join(ctx.schema.values()),
+    "\n\n".join(render_table(t) for t in ctx.tables.values()),
+  )
+
+
 def problem_text(attempt: Attempt, extra: str = "") -> str:
   """What was wrong with an attempt, in one short block of text."""
   parts = []
@@ -105,10 +113,7 @@ def make_sql_node(
   def sql_node(state: AgentState) -> dict:
     ctx = context_for(state["db_id"])
     if state["db_id"] not in prompts:
-      prompts[state["db_id"]] = (
-        "\n\n".join(ctx.schema.values()),
-        "\n\n".join(render_table(t) for t in ctx.tables.values()),
-      )
+      prompts[state["db_id"]] = schema_and_layer(ctx)
     schema, layer = prompts[state["db_id"]]
     prefix, tail, focus = build_prompt(ctx, state, schema, layer)
 
