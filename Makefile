@@ -1,4 +1,4 @@
-.PHONY: up down logs psql reset test lint api review-ui app readonly-role adversarial results freeze
+.PHONY: up down logs psql reset test lint api review-ui app readonly-role adversarial results freeze langfuse-up langfuse-down langfuse-logs
 
 up:
 	docker compose up -d
@@ -42,3 +42,19 @@ results:
 
 freeze:
 	uv run python -m scripts.freeze
+
+# env -i: only data/langfuse/langfuse.env feeds the compose file. Compose lets shell variables
+# beat the env file, so an exported DATABASE_URL (the app's database) would break Langfuse.
+LANGFUSE = env -i PATH="$(PATH)" HOME="$(HOME)" $(if $(DOCKER_HOST),DOCKER_HOST="$(DOCKER_HOST)") \
+	$(if $(DOCKER_CONTEXT),DOCKER_CONTEXT="$(DOCKER_CONTEXT)") \
+	docker compose -p langfuse -f deploy/langfuse/docker-compose.yml --env-file data/langfuse/langfuse.env
+
+langfuse-up:
+	uv run python -m scripts.langfuse_env
+	$(LANGFUSE) up -d langfuse-web langfuse-worker
+
+langfuse-down:
+	$(LANGFUSE) down
+
+langfuse-logs:
+	$(LANGFUSE) logs -f langfuse-web langfuse-worker

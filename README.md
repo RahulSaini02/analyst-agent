@@ -104,10 +104,14 @@ make results           # results table with intervals and verdicts
 ```
 
 CI runs lint, tests and the offline safety suite on every pull request, and the eval gate on
-prompt or agent changes ([docs/ci.md](docs/ci.md)). Tracing: set `LANGFUSE_HOST`,
-`LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to send one OpenTelemetry span per agent step,
-with tokens and cost, to Langfuse. Decisions: [docs/adr](docs/adr). Demo plan:
+prompt or agent changes ([docs/ci.md](docs/ci.md)). Decisions: [docs/adr](docs/adr). Demo plan:
 [docs/demo-script.md](docs/demo-script.md).
+
+Tracing: `make langfuse-up` starts a local Langfuse on http://localhost:3000 (bound to this
+machine only, secrets generated into git-ignored `data/langfuse/langfuse.env`). Sign up there,
+create a project, and add its keys to `.env` as `LANGFUSE_HOST=http://localhost:3000`,
+`LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. Each agent step is then one OpenTelemetry span
+with latency, tokens and cost. `make langfuse-down` stops it.
 
 Layout: `src/analyst/agents` (graph, candidates and vote, gate, clarify, narrator),
 `src/analyst/service` (what the apps call), `src/analyst/observability` (prices, usage log),

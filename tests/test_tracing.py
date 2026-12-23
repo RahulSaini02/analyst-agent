@@ -19,9 +19,28 @@ PROVIDER.add_span_processor(SimpleSpanProcessor(EXPORTER))
 
 
 def test_init_tracing_is_off_without_langfuse_keys(monkeypatch):
-  for key in ("LANGFUSE_HOST", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY"):
+  for key in tracing.LANGFUSE_KEYS:
     monkeypatch.delenv(key, raising=False)
-  assert tracing.init_tracing() is False
+  assert tracing.init_tracing(env_file=None) is False
+
+
+def test_langfuse_settings_env_file_wins_over_environment(monkeypatch, tmp_path):
+  for key in tracing.LANGFUSE_KEYS:
+    monkeypatch.delenv(key, raising=False)
+  env_file = tmp_path / ".env"
+  env_file.write_text(
+    "LANGFUSE_HOST=http://localhost:3000\nLANGFUSE_PUBLIC_KEY=pk-test\nLANGFUSE_SECRET_KEY=sk-test\n"
+  )
+  assert tracing.langfuse_settings(env_file) == ("http://localhost:3000", "pk-test", "sk-test")
+  assert "LANGFUSE_HOST" not in tracing.os.environ  # the file is read, not loaded
+  monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "your-placeholder")
+  assert tracing.langfuse_settings(env_file)[1] == "pk-test"  # .env beats a stale shell value
+  env_file.write_text("LANGFUSE_HOST=http://localhost:3000\n")
+  assert tracing.langfuse_settings(env_file) is None  # no secret key anywhere: tracing stays off
+  monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-env")
+  expected = ("http://localhost:3000", "your-placeholder", "sk-env")
+  assert tracing.langfuse_settings(env_file) == expected  # each key: .env first, then environment
+  assert tracing.langfuse_settings(None) is None  # no file and no LANGFUSE_HOST in the environment
 
 
 def test_spanned_records_tokens_cost_and_outcome():

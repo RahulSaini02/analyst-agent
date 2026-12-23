@@ -1,8 +1,11 @@
 """OpenTelemetry tracing into Langfuse (T16.2, T16.3): one span per agent step, tokens and cost.
 
 init_tracing() turns tracing on when LANGFUSE_HOST, LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY
-are set (OTLP over HTTP to <host>/api/public/otel/v1/traces, Basic auth, Langfuse 3.22 or later).
-Without them nothing is exported and the spans cost almost nothing (the OpenTelemetry no-op).
+are set, in the repository's .env or in the environment (.env wins, as for the API key, so a
+stale or placeholder shell value cannot hide the real keys). Spans go by OTLP
+over HTTP to <host>/api/public/otel/v1/traces with Basic auth (Langfuse 3.22 or later; the local
+stack is deploy/langfuse, make langfuse-up). Without the keys nothing is exported and the spans
+cost almost nothing (the OpenTelemetry no-op).
 
 Spans:
   agent.run        one per agent run: run id, database, config, prompt version, outcome, confidence
@@ -17,22 +20,36 @@ import base64
 import os
 from collections.abc import Callable
 from contextlib import contextmanager
+from pathlib import Path
 
+from dotenv import dotenv_values
 from opentelemetry import trace
 
+from analyst.llm.client import ENV_PATH
 from analyst.observability.pricing import cost_usd
 
 TRACER_NAME = "analyst"
 _initialized = False
 
 
-def init_tracing(service_name: str = "analyst-agent") -> bool:
+LANGFUSE_KEYS = ("LANGFUSE_HOST", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY")
+
+
+def langfuse_settings(env_file: Path | None = ENV_PATH) -> tuple[str, str, str] | None:
+  """(host, public key, secret key) from env_file, else from the environment; None if any is
+  missing. Only these three names are read from the file, and nothing is put in os.environ."""
+  from_file = dotenv_values(env_file) if env_file is not None and env_file.exists() else {}
+  values = tuple(from_file.get(key) or os.getenv(key) or "" for key in LANGFUSE_KEYS)
+  return values if all(values) else None
+
+
+def init_tracing(service_name: str = "analyst-agent", env_file: Path | None = ENV_PATH) -> bool:
   """Export spans to Langfuse when its keys are set. Returns True when export is on."""
   global _initialized
-  host = os.getenv("LANGFUSE_HOST")
-  public, secret = os.getenv("LANGFUSE_PUBLIC_KEY"), os.getenv("LANGFUSE_SECRET_KEY")
-  if _initialized or not (host and public and secret):
+  settings = None if _initialized else langfuse_settings(env_file)
+  if settings is None:
     return _initialized
+  host, public, secret = settings
   from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
   from opentelemetry.sdk.resources import Resource
   from opentelemetry.sdk.trace import TracerProvider
