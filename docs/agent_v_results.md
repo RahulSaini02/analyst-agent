@@ -95,6 +95,10 @@ applies: a person must label `evals/reports/agent_vu__opus55.calibration.csv` (4
   the selector on 14; it changed only 2 picks and both got worse ($0.70). Some candidate held the
   gold result on 28 of the 32, but nothing in the question or results reliably marks which.
 - **Asking first with Opus** (agent_f): no gain, see the table.
+- **Writer prompt v3** (added rules: return all rows tied for a superlative, count DISTINCT
+  entities through joins, skip NULLs of the asked value on the chosen row, "beyond" is strictly
+  greater). On the 154 questions finished before the API usage limit stopped the run, set
+  accuracy fell from 81.2% (v2) to 78.6% (4 gained, 8 lost, p = 0.39). v2 stays; v3 was removed.
 
 **Ceiling with the current answers.** Picking the better of the no-hint and hinted Opus answers
 for every question (an oracle no real policy can beat) gives 86.6% set accuracy. Fixing every
@@ -111,6 +115,12 @@ left are mostly definitions the question does not state (which only the user can
   have seen them in training; nothing here rules that out.
 - One run per condition; sampling makes vote results vary a little between runs.
 - The oracle answers every clarifying question with the whole hint, which is generous.
+
+## API usage limit
+
+On 2026-12-23 at 00:25 UTC the API refused further calls: "You have reached your specified API
+usage limits. You will regain access on 2027-01-01 at 00:00 UTC." No evals, and no questions in
+the app, can run until then, unless the limit is raised in the Claude Console.
 
 ## Cost of this work
 

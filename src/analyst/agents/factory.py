@@ -28,7 +28,7 @@ from analyst.agents.planner import make_planner_node
 from analyst.agents.sql_node import make_sql_node
 from analyst.agents.state import AgentState, new_state
 from analyst.agents.tools import ToolContext
-from analyst.agents.trace import TraceDir
+from analyst.agents.trace import TraceDir, read_trace
 from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.client import AnthropicClient
 from analyst.llm.types import Prediction
@@ -167,6 +167,67 @@ def prediction_from_state(
   )
 
 
+def base_prompt_version(config: AgentConfig) -> str:
+  """The prompt label recorded with every prediction (the threshold is added when it applies)."""
+  version = f"{config.name}+cache"
+  if config.writer_prompt != "sql_writer_v1":
+    version = f"{config.name}+{config.writer_prompt}+cache"
+  if config.k > 0:
+    version += f"+k{config.k}"
+  return version
+
+
+def gate_threshold(config: AgentConfig) -> float | None:
+  """The confidence threshold the condition's gate uses, or None when it has no gate."""
+  if not (config.ask or config.k > 0):
+    return None
+  return config.threshold if config.threshold is not None else load_threshold()
+
+
+def prediction_from_trace(trace_dir: Path, run_id: str, config: AgentConfig) -> Prediction | None:
+  """Rebuild a finished run's Prediction from its trace file; None when it is not complete.
+
+  Lets an interrupted eval resume without paying for finished questions again. A trace counts
+  only when it has a final line and its writer prompt matches the config, so a trace left by an
+  older prompt is never reused. A run that asked a question also needs its second run (-r2).
+  """
+  path = Path(trace_dir) / f"{run_id}.jsonl"
+  if not path.exists():
+    return None
+  first = read_trace(path)
+  if first["final"] is None:
+    return None
+  writers = {
+    s.data.get("prompt_version") for s in first["steps"] if s.node in ("write_sql", "candidates")
+  }
+  if config.writer_prompt not in writers:
+    return None
+  version = base_prompt_version(config)
+  threshold = gate_threshold(config)
+  if threshold is not None:
+    version += f"@{threshold:.2f}"
+
+  def state_of(trace: dict) -> AgentState:
+    final = trace["final"]
+    return AgentState(
+      trace=trace["steps"],
+      outcome=final.get("outcome"),
+      confidence=final.get("confidence"),
+      final_sql=final.get("final_sql"),
+      retries=final.get("retries", 0),
+    )
+
+  if config.ask and first["final"].get("outcome") == "clarify":
+    second_path = Path(trace_dir) / f"{run_id}-r2.jsonl"
+    if not second_path.exists():
+      return None
+    second = read_trace(second_path)
+    if second["final"] is None:
+      return None
+    return prediction_from_state(state_of(second), version, earlier=state_of(first), clarified=True)
+  return prediction_from_state(state_of(first), version)
+
+
 @dataclass
 class AgentApps:
   """The compiled graphs of one agent condition, and what is needed to run them.
@@ -252,11 +313,7 @@ def build_agent_apps(
     nodes.update(extra_nodes(config, {"client": client, "context_for": context_for, "run": runner}))
 
   traces = TraceDir(trace_dir) if trace_dir is not None else None
-  prompt_version = f"{config.name}+cache"
-  if config.writer_prompt != "sql_writer_v1":
-    prompt_version = f"{config.name}+{config.writer_prompt}+cache"
-  if config.k > 0:
-    prompt_version += f"+k{config.k}"
+  prompt_version = base_prompt_version(config)
 
   threshold = None
   if config.ask:

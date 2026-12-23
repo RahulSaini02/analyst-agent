@@ -169,3 +169,29 @@ def test_vote_graph_answers_or_flags_by_agreement():
 def test_k_must_be_positive():
   with pytest.raises(ValueError):
     make_candidates_node(FakeWriter([]), lambda _: CTX, Db({}), k=0)
+
+
+def test_prediction_from_trace_matches_the_live_run(tmp_path):
+  from dataclasses import replace
+
+  from analyst.agents.factory import AGENT_CONFIGS, prediction_from_state, prediction_from_trace
+  from analyst.agents.trace import TraceDir
+
+  config = replace(AGENT_CONFIGS["agent_v"], k=3)
+  node = make_candidates_node(
+    FakeWriter(["SELECT 1;"] * 3), lambda _: CTX, Db({"SELECT 1;": [(1,)]}), k=3
+  )
+  app = build_vote_graph(
+    candidates=node,
+    gate=make_gate_node(Gate(0.8, "flag")),
+    traces=TraceDir(tmp_path),
+    checkpointer=InMemorySaver(),
+  )
+  config_ = {"recursion_limit": RECURSION_LIMIT, "configurable": {"thread_id": "q7"}}
+  final = app.invoke(new_state("q", "shop", run_id="q7"), config_)
+  live = prediction_from_state(final, "agent_v+sql_writer_v2+cache+k3@0.80")
+  rebuilt = prediction_from_trace(tmp_path, "q7", config)
+  assert rebuilt == live
+  assert prediction_from_trace(tmp_path, "q8", config) is None  # no trace file
+  other = replace(config, writer_prompt="sql_writer_v3")
+  assert prediction_from_trace(tmp_path, "q7", other) is None  # written by another prompt

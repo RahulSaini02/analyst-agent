@@ -27,7 +27,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from analyst.agents.factory import AGENT_CONFIGS, build_agent_predictor
+from analyst.agents.factory import AGENT_CONFIGS, build_agent_predictor, prediction_from_trace
 from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.baseline import CONDITIONS, make_single_call_predictor
 from analyst.llm.client import AnthropicClient
@@ -64,6 +64,10 @@ def main() -> None:
   parser.add_argument("--tag", default="", help="suffix for the records file, e.g. haiku55")
   parser.add_argument("--workers", type=int, default=1, help="agent conditions: parallel questions")
   parser.add_argument("--trace-dir", type=Path, default=None, help="agent conditions: trace files")
+  parser.add_argument("--chunk", type=int, default=30, help="agent conditions: score every N")
+  parser.add_argument(
+    "--no-resume-traces", action="store_true", help="agent conditions: rerun complete traces too"
+  )
   args = parser.parse_args()
   agent = AGENT_CONFIGS.get(args.condition)
   if args.out is None:
@@ -121,12 +125,45 @@ def main() -> None:
       max_tokens=args.max_tokens,
       trace_dir=trace_dir,
     )
-    print(f"running {len(todo)} questions with {args.workers} workers, traces in {trace_dir}")
+    # Resume: questions whose trace file is complete (same writer prompt) are not run again.
+    from_traces = {}
+    if not args.no_resume_traces:
+      for q in todo:
+        p = prediction_from_trace(trace_dir, f"q{q.question_id}", agent)
+        if p is not None:
+          from_traces[q.question_id] = p
+    run_now = [q for q in todo if q.question_id not in from_traces]
+    print(
+      f"running {len(run_now)} questions with {args.workers} workers, {len(from_traces)} "
+      f"resumed from complete traces, traces in {trace_dir}"
+    )
+    run_one = lambda sql: run_sql(conn, sql, timeout_ms=TIMEOUT_MS)  # noqa: E731
+    by_id = {q.question_id: q for q in todo}
+    if from_traces:
+      run_eval(
+        [by_id[i] for i in from_traces],
+        lambda q: from_traces[q.question_id],
+        run_one,
+        args.out,
+        excluded_ids=load_unstable_ids(),
+      )
+    # Score in chunks, so an interrupted run keeps every finished chunk in the records file.
     with ThreadPoolExecutor(args.workers) as pool:
-      predictions = {
-        q.question_id: p for q, p in zip(todo, pool.map(agent_predict, todo), strict=True)
-      }
-    predictor = lambda q: predictions[q.question_id]  # noqa: E731
+      for start in range(0, len(run_now), args.chunk):
+        chunk = run_now[start : start + args.chunk]
+        ids = [q.question_id for q in chunk]
+        done_chunk = dict(zip(ids, pool.map(agent_predict, chunk), strict=True))
+        run_eval(
+          chunk,
+          lambda q, done_chunk=done_chunk: done_chunk[q.question_id],
+          run_one,
+          args.out,
+          excluded_ids=load_unstable_ids(),
+        )
+        print(f"scored {min(start + args.chunk, len(run_now))} of {len(run_now)}", flush=True)
+
+    def predictor(q):  # every agent question is in the records file by now
+      raise RuntimeError(f"Q{q.question_id} has no agent prediction")
 
   summary = run_eval(
     questions,
