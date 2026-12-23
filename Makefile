@@ -1,4 +1,4 @@
-.PHONY: up down logs psql reset test lint api review-ui app readonly-role adversarial results freeze langfuse-up langfuse-down langfuse-logs
+.PHONY: up down logs psql reset test lint api review-ui app readonly-role adversarial results freeze langfuse-up langfuse-down langfuse-logs trace-smoke
 
 up:
 	docker compose up -d
@@ -58,3 +58,6 @@ langfuse-down:
 
 langfuse-logs:
 	$(LANGFUSE) logs -f langfuse-web langfuse-worker
+
+trace-smoke:
+	uv run python -m scripts.trace_smoke

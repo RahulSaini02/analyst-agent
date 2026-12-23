@@ -47,7 +47,14 @@ from analyst.guardrails.request_policy import refusal_for
 from analyst.llm.client import AnthropicClient
 from analyst.memory.store import ClarificationStore
 from analyst.observability.pricing import cost_usd
-from analyst.observability.tracing import init_tracing, tracer, usage_attributes
+from analyst.observability.tracing import (
+  TracedClient,
+  answer_turn,
+  end_turn,
+  init_tracing,
+  record_guardrail,
+  score_feedback,
+)
 from analyst.observability.usage import QueryLog, UsageStore
 from analyst.semantic.render import SEMANTIC_LAYER_DIR
 
@@ -143,7 +150,7 @@ class AnalystService:
     ANALYST_MODEL (claude-opus-5-5), ANALYST_NARRATOR_MODEL (claude-haiku-5-5),
     ANALYST_CONFIG (agent_vu), ANALYST_K (the config's K), ANALYST_THRESHOLD (the config's).
     """
-    init_tracing("analyst-app")  # spans to Langfuse when LANGFUSE_* are set (T16)
+    init_tracing()  # Langfuse traces when its keys are set (T16), before anything is built
     model = os.getenv("ANALYST_MODEL", DEFAULT_MODEL)
     config: AgentConfig = AGENT_CONFIGS[os.getenv("ANALYST_CONFIG", DEFAULT_CONFIG)]
     if os.getenv("ANALYST_K"):
@@ -165,7 +172,7 @@ class AnalystService:
     )
     return cls(
       apps,
-      make_narrator(narrator_client),
+      make_narrator(TracedClient(narrator_client, "narrate-answer")),
       UsageStore(APP_DIR / "usage.sqlite"),
       ClarificationStore(APP_DIR / "clarifications.jsonl"),
       model=model,
@@ -229,6 +236,13 @@ class AnalystService:
         text=refusal,
         steps=[{"node": "finish", "summary": "refused by the request policy", "latency_s": 0.0}],
       )
+      with answer_turn(
+        answer.query_id, question, db_id, session_id=session_id, user_id=user_name
+      ) as turn:
+        record_guardrail(
+          "refuse-request", input={"question": question}, output={"refused": True, "reply": refusal}
+        )
+        self._end_turn(turn, answer)
       self._log(answer, session_id, user_name)
       return answer
     evidence, used = self._saved_evidence(db_id, question)
@@ -271,20 +285,35 @@ class AnalystService:
     state["outcome"] = "low_confidence" if best is not None and best.ran_clean else "failed"
     state["final_sql"] = best.sql if best is not None else None
     state["trace"] = []  # its cost was logged with the question that asked
-    return self._finish(
-      state,
-      pending.db_id,
+    run_id = uuid.uuid4().hex[:16]
+    with answer_turn(
+      run_id,
       pending.question,
-      pending.used,
-      pending.session_id,
-      pending.user_name,
-      parent=query_id,
-      started=time.perf_counter(),
-      clarification="(skipped)",
-    )
+      pending.db_id,
+      session_id=pending.session_id,
+      user_id=pending.user_name,
+      metadata={"parent_query_id": query_id, "clarification": "skipped"},
+    ) as turn:
+      answer = self._finish(
+        state,
+        pending.db_id,
+        pending.question,
+        pending.used,
+        pending.session_id,
+        pending.user_name,
+        parent=query_id,
+        started=time.perf_counter(),
+        clarification="(skipped)",
+        run_id=run_id,
+      )
+      self._end_turn(turn, answer)
+      return answer
 
   def feedback(self, query_id: str, value: int, note: str = "") -> bool:
-    return self.store.set_feedback(query_id, value, note)
+    saved = self.store.set_feedback(query_id, value, note)
+    if saved:
+      score_feedback(query_id, value, note)  # the score user-feedback on the turn's trace
+    return saved
 
   # ---- internals -------------------------------------------------------------------------
 
@@ -303,33 +332,58 @@ class AnalystService:
   ) -> Answer:
     started = time.perf_counter()
     run_id = uuid.uuid4().hex[:16]
-    try:
-      state = self.apps.run(
-        new_state(question, db_id, evidence=evidence, run_id=run_id), after_answer=after_answer
+    meta = {"parent_query_id": parent, "clarification": "answered" if clarification else None}
+    with answer_turn(
+      run_id, question, db_id, session_id=session_id, user_id=user_name, metadata=meta
+    ) as turn:
+      try:
+        state = self.apps.run(
+          new_state(question, db_id, evidence=evidence, run_id=run_id), after_answer=after_answer
+        )
+      except Exception as exc:  # a model or database outage must not crash the app
+        answer = Answer(
+          query_id=run_id,
+          db_id=db_id,
+          question=question,
+          status="error",
+          text=f"Something went wrong while answering: {type(exc).__name__}. Please try again.",
+          parent_id=parent,
+          latency_s=time.perf_counter() - started,
+        )
+        self._log(answer, session_id, user_name, error=str(exc)[:500], clarification=clarification)
+        self._end_turn(turn, answer, error=f"{type(exc).__name__}: {exc}"[:500])
+        return answer
+      answer = self._finish(
+        state,
+        db_id,
+        question,
+        used,
+        session_id,
+        user_name,
+        parent=parent,
+        started=started,
+        clarification=clarification,
+        run_id=run_id,
       )
-    except Exception as exc:  # a model or database outage must not crash the app
-      answer = Answer(
-        query_id=run_id,
-        db_id=db_id,
-        question=question,
-        status="error",
-        text=f"Something went wrong while answering: {type(exc).__name__}. Please try again.",
-        parent_id=parent,
-        latency_s=time.perf_counter() - started,
-      )
-      self._log(answer, session_id, user_name, error=str(exc)[:500], clarification=clarification)
+      self._end_turn(turn, answer)
       return answer
-    return self._finish(
-      state,
-      db_id,
-      question,
-      used,
-      session_id,
-      user_name,
-      parent=parent,
-      started=started,
-      clarification=clarification,
-      run_id=run_id,
+
+  @staticmethod
+  def _end_turn(turn, answer: Answer, error: str | None = None) -> None:
+    """The turn's trace output: the text the user saw, with what a reviewer filters on."""
+    end_turn(
+      turn,
+      text=answer.text,
+      status=answer.status,
+      sql=answer.sql,
+      confidence=answer.confidence,
+      clarifying_question=answer.clarifying_question,
+      row_count=answer.row_count,
+      masked_columns=answer.masked_columns,
+      narrator_fallback=answer.narrator_fallback,
+      cost_usd=answer.cost_usd,
+      latency_s=round(answer.latency_s, 3),
+      error=error,
     )
 
   def _finish(
@@ -402,26 +456,34 @@ class AnalystService:
           notes.append(
             "Values in " + ", ".join(answer.masked_columns) + " are masked as sensitive data."
           )
+          record_guardrail(
+            "mask-sensitive-columns",
+            input={"columns": answer.columns},
+            output={"masked_columns": answer.masked_columns},
+          )
         answer.row_count = len(rows)
         answer.truncated = answer.row_count > MAX_ROWS or getattr(result, "truncated", False)
         answer.rows = [[_json_safe(v) for v in row] for row in rows[:MAX_ROWS]]
         try:
-          with tracer().start_as_current_span("analyst.narrate") as span:
-            narration = self.narrate(
-              question,
-              answer.sql,
-              answer.columns,
-              rows,
-              len(rows),
-              answer.confidence if outcome == "low_confidence" else None,
-              notes if outcome == "low_confidence" else None,
-            )
-            for usage in narration.usage:
-              span.set_attributes(usage_attributes(usage))
-            span.set_attribute("analyst.narrator_fallback", narration.fallback)
+          narration = self.narrate(  # its model call is the narrate-answer generation
+            question,
+            answer.sql,
+            answer.columns,
+            rows,
+            len(rows),
+            answer.confidence if outcome == "low_confidence" else None,
+            notes if outcome == "low_confidence" else None,
+          )
         except Exception:  # the answer is already computed: a narrator outage must not lose it
           fallback_text = template_answer(answer.columns, rows, len(rows))
           narration = Narration(text=fallback_text, fallback=True)
+        record_guardrail(
+          "check-cited-numbers",
+          input={"blocked_numbers": narration.blocked},
+          output={"passed": not narration.fallback, "template_used": narration.fallback},
+          level="WARNING" if narration.fallback else None,
+          status_message="the template answer replaced the narration",  # used only with level
+        )
         answer.text = narration.text
         for usage in narration.usage:
           tokens.append(usage)

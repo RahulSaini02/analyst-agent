@@ -4792,3 +4792,101 @@ e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skil
 ```
  M MEMORY.md
 ```
+
+---
+## Session Checkpoint — 2026-12-22 19:37 CST
+
+### Recent Commits
+```
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+```
+
+### Uncommitted Changes at Close
+```
+none
+```
+
+---
+## Session Checkpoint — 2026-12-22 20:11 CST
+
+### Recent Commits
+```
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+```
+- 2026-12-23: Langfuse skill installed (.claude/skills/langfuse, commit e2b82c9). Tracing rewritten on the Langfuse SDK 5.3.0 (ADR 0005): answer-question turn root with session/user, run-agent, typed node observations, one generation per model call (TracedClient), run-sql tools (TracedRunner), guardrails, user-feedback score. 465 tests pass. Live check blocked: Colima VM 2 CPU / 2 GiB, ClickHouse restarted 71 times; offline audit of the smoke flow passed. Uncommitted.
+
+---
+## Session Checkpoint — 2026-12-22 20:33 CST
+
+### Recent Commits
+```
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+ M Makefile
+ M README.md
+ M pyproject.toml
+ M scripts/run_eval.py
+ M src/analyst/agents/factory.py
+ M src/analyst/agents/graph.py
+ M src/analyst/llm/client.py
+ M src/analyst/observability/tracing.py
+ M src/analyst/service/analyst.py
+ M tests/test_tracing.py
+ M uv.lock
+?? .claude/skills/langfuse/
+?? docs/adr/0005-langfuse-tracing.md
+?? scripts/trace_smoke.py
+```
+- 2026-12-23: Colima resized to 4 CPU / 5 GiB (user approved); Langfuse stable (0 restarts). make trace-smoke verified end to end: trace fetched back via /api/public/v2/observations and /api/public/v3/scores (GET /api/public/traces is gone in v4). Audit fixed the e-mail mask redacting prompt versions (k5@1.00). 466 tests pass. Uncommitted.
+
+---
+## Session Checkpoint — 2026-12-22 21:34 CST
+
+### Recent Commits
+```
+1393328 T19 protocol: held-out masking entries, review rules and disclosure; re-freeze
+3ee3f52 Fix CI action pin, add local Langfuse stack (T16.1), read Langfuse keys from .env
+82926e4 Harden and ship (T15 to T21): safety layers, tracing, CI gate, intervals, freeze, docs
+e985c16 Project tooling: Claude Code settings, hooks, review and QA agents, skill, editor settings, session log
+22c06ee Resumable agent evals, the failed v3 prompt result, and the API usage limit
+```
+
+### Uncommitted Changes at Close
+```
+ M MEMORY.md
+ M Makefile
+ M README.md
+ M pyproject.toml
+ M scripts/run_eval.py
+ M src/analyst/agents/factory.py
+ M src/analyst/agents/graph.py
+ M src/analyst/llm/client.py
+ M src/analyst/observability/tracing.py
+ M src/analyst/service/analyst.py
+ M tests/test_tracing.py
+ M uv.lock
+?? .claude/skills/langfuse/
+?? docs/adr/0005-langfuse-tracing.md
+?? scripts/trace_smoke.py
+```

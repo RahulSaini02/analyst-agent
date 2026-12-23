@@ -22,7 +22,7 @@ from analyst.agents.dry_run import route_after_dry_run
 from analyst.agents.execute import route_after_execute
 from analyst.agents.state import AgentState, TraceStep, best_attempt, retries_left
 from analyst.agents.trace import TraceDir, traced
-from analyst.observability.tracing import spanned
+from analyst.observability.tracing import observed_node
 
 RECURSION_LIMIT = 60  # plan + 4 attempts x 4 nodes + finish is about 20; this leaves room
 
@@ -96,7 +96,7 @@ def build_vote_graph(
   finish = finish or make_finish_node()
 
   def wrap(fn, name, last=False):
-    fn = spanned(fn, name)  # an OpenTelemetry span per node (a no-op until tracing is on)
+    fn = observed_node(fn, name)  # a Langfuse observation per node (no-op until tracing is on)
     return traced(fn, traces, last=last) if traces is not None else fn
 
   graph = StateGraph(AgentState)
@@ -129,7 +129,7 @@ def build_graph(
   finish = finish or make_finish_node()
 
   def wrap(fn, name, last=False):
-    fn = spanned(fn, name)  # an OpenTelemetry span per node (a no-op until tracing is on)
+    fn = observed_node(fn, name)  # a Langfuse observation per node (no-op until tracing is on)
     return traced(fn, traces, last=last) if traces is not None else fn
 
   graph = StateGraph(AgentState)

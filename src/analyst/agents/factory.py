@@ -33,7 +33,7 @@ from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.client import AnthropicClient
 from analyst.llm.response_cache import CachedClient
 from analyst.llm.types import Prediction
-from analyst.observability.tracing import run_span
+from analyst.observability.tracing import TracedClient, TracedRunner, agent_output, agent_run
 
 TIMEOUT_MS = 60_000
 
@@ -258,11 +258,9 @@ class AgentApps:
     if self.traces is not None:
       self.traces.path(state["run_id"]).unlink(missing_ok=True)  # a rerun starts a fresh trace
     config_ = {"recursion_limit": RECURSION_LIMIT, "configurable": {"thread_id": state["run_id"]}}
-    with run_span(state, self.config.name, self.prompt_version) as span:
+    with agent_run(state, config=self.config.name, prompt_version=self.prompt_version) as run:
       final = graph.invoke(state, config_)
-      span.set_attribute("analyst.outcome", str(final.get("outcome") or ""))
-      if final.get("confidence") is not None:
-        span.set_attribute("analyst.confidence", float(final["confidence"]))
+      run.update(output=agent_output(final))
       return final
 
 
@@ -288,12 +286,16 @@ def build_agent_apps(
   """
   thinking = {"type": config.thinking}
 
-  def client(effort: str):
+  def client(effort: str, name: str = "call-model"):
+    """A model client whose calls are Langfuse generations called `name` (their role)."""
     if client_factory is not None:
-      return client_factory(effort)
+      return TracedClient(client_factory(effort), name)
     effort_ = effort if config.thinking == "adaptive" else None
-    real = AnthropicClient(model=model, max_tokens=max_tokens, thinking=thinking, effort=effort_)
-    if cache_dir is not None:
+    real = TracedClient(
+      AnthropicClient(model=model, max_tokens=max_tokens, thinking=thinking, effort=effort_),
+      name,
+    )
+    if cache_dir is not None:  # the cache sits outside the tracing: a replay is not a call
       return CachedClient(real, cache_dir, read_only=cache_read_only)
     return real
 
@@ -301,13 +303,13 @@ def build_agent_apps(
   contexts = {db: ToolContext.load(db, conn) for db in db_ids}  # reads schema once, main thread
   conn.close()
   contexts.update(extra_contexts or {})
-  runner = runner or ThreadRunner()
+  runner = TracedRunner(runner or ThreadRunner())  # each query a run-sql tool observation
   context_for = contexts.__getitem__
 
   if config.k > 0:
     nodes = {
       "candidates": make_candidates_node(
-        client(config.writer_effort),
+        client(config.writer_effort, "write-sql"),
         context_for,
         runner,
         k=config.k,
@@ -318,7 +320,7 @@ def build_agent_apps(
   else:
     nodes = {
       "write_sql": make_sql_node(
-        client(config.writer_effort), context_for, prompt_version=config.writer_prompt
+        client(config.writer_effort, "write-sql"), context_for, prompt_version=config.writer_prompt
       ),
       "dry_run": make_dry_run_node(runner),
       "execute": make_execute_node(runner),
@@ -326,13 +328,13 @@ def build_agent_apps(
     builder = build_graph
   if config.use_planner and config.k == 0:
     nodes["planner"] = make_planner_node(
-      client("medium"),
+      client("medium", "plan-approach"),
       context_for,
       prompt_version=config.planner_prompt,
       keep_approach=config.keep_approach,
     )
   if config.critic and config.k == 0:
-    nodes["critic"] = make_critic_node(client("high"), context_for)
+    nodes["critic"] = make_critic_node(client("high", "critique-sql"), context_for)
   if extra_nodes is not None:  # the critic and clarification nodes (T12, T13) plug in here
     nodes.update(extra_nodes(config, {"client": client, "context_for": context_for, "run": runner}))
 
@@ -342,7 +344,7 @@ def build_agent_apps(
   threshold = None
   if config.ask:
     threshold = config.threshold if config.threshold is not None else load_threshold()
-    clarify = make_clarify_node(client("medium"), context_for)
+    clarify = make_clarify_node(client("medium", "ask-clarifying-question"), context_for)
     ask_gate = make_gate_node(Gate(threshold, "ask"), clarify)
     flag_gate = make_gate_node(Gate(threshold, "flag"))  # after the user answered: no more asking
     app = builder(traces=traces, checkpointer=InMemorySaver(), gate=ask_gate, **nodes)
@@ -355,7 +357,7 @@ def build_agent_apps(
     threshold = config.threshold if config.threshold is not None else load_threshold()
     flag_gate = make_gate_node(Gate(threshold, "flag"))
     if config.gate_mode == "flag_ask":
-      clarify = make_clarify_node(client("medium"), context_for)
+      clarify = make_clarify_node(client("medium", "ask-clarifying-question"), context_for)
       gate = make_gate_node(Gate(threshold, "flag_ask"), clarify)
       app_after_answer = builder(
         traces=traces, checkpointer=InMemorySaver(), gate=flag_gate, **nodes

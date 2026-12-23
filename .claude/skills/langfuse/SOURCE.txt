@@ -1,0 +1,1 @@
+Source: https://github.com/langfuse/skills (skills/langfuse), commit e2b82c9, 2026-12-18. Installed 2026-12-23.

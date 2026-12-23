@@ -42,6 +42,8 @@ class Completion:
     # Subsets of input_tokens. input_tokens is the total: uncached plus these two.
     cache_read_tokens: int = 0
     cache_write_tokens: int = 0
+    # The model's thinking as the API returned it (summarized), for traces; never parsed.
+    thinking: str = ""
 
 
 @dataclass
@@ -109,11 +111,15 @@ class AnthropicClient:
             **extra,
         )
 
-        text = ""
+        text, thinking = "", ""
 
         for block in response.content:
             if block.type == "text":
                 text += block.text
+            elif block.type == "thinking":
+                thinking += getattr(block, "thinking", "") or ""
+            elif block.type == "redacted_thinking":
+                thinking += "[redacted thinking]"
 
         usage = response.usage
         cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
@@ -128,6 +134,7 @@ class AnthropicClient:
             stop_reason=response.stop_reason,
             cache_read_tokens=cache_read,
             cache_write_tokens=cache_write,
+            thinking=thinking,
         )
 
     def converse(self, system, messages, tools, tool_choice=None) -> ModelTurn:

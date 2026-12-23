@@ -107,11 +107,16 @@ CI runs lint, tests and the offline safety suite on every pull request, and the 
 prompt or agent changes ([docs/ci.md](docs/ci.md)). Decisions: [docs/adr](docs/adr). Demo plan:
 [docs/demo-script.md](docs/demo-script.md).
 
-Tracing: `make langfuse-up` starts a local Langfuse on http://localhost:3000 (bound to this
-machine only, secrets generated into git-ignored `data/langfuse/langfuse.env`). Sign up there,
-create a project, and add its keys to `.env` as `LANGFUSE_HOST=http://localhost:3000`,
-`LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`. Each agent step is then one OpenTelemetry span
-with latency, tokens and cost. `make langfuse-down` stops it.
+Tracing (Langfuse SDK, [ADR 0005](docs/adr/0005-langfuse-tracing.md)): `make langfuse-up` starts
+a local Langfuse on http://localhost:3000 (bound to this machine only, secrets generated into
+git-ignored `data/langfuse/langfuse.env`; it needs about 4 GB of Docker memory). Sign up there,
+create a project, and add its keys to `.env` as `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`
+(the host defaults to the local stack; set `LANGFUSE_BASE_URL` for another). Each question is
+then one trace (`answer-question`, grouped by chat session) with the agent run, one generation per
+model call (prompt, thinking, tokens, cost), each SQL query as a tool, and the guardrails; eval
+runs are traces named `run-agent` in the `evaluation` environment, and thumbs up/down becomes the
+score `user-feedback`. `make trace-smoke` sends three test turns without calling the model.
+`make langfuse-down` stops it.
 
 Layout: `src/analyst/agents` (graph, candidates and vote, gate, clarify, narrator),
 `src/analyst/service` (what the apps call), `src/analyst/observability` (prices, usage log),

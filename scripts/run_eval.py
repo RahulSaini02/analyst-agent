@@ -32,6 +32,7 @@ from analyst.agents.factory import AGENT_CONFIGS, build_agent_predictor, predict
 from analyst.connectors.sql_runner import connect_readonly, run_sql
 from analyst.llm.baseline import CONDITIONS, make_single_call_predictor
 from analyst.llm.client import AnthropicClient
+from analyst.observability.tracing import flush as flush_traces
 from analyst.observability.tracing import init_tracing
 from analyst.semantic.render import SEMANTIC_LAYER_DIR
 from evals.runners.harness import gold_predictor, run_eval
@@ -80,7 +81,7 @@ def main() -> None:
     "--no-resume-traces", action="store_true", help="agent conditions: rerun complete traces too"
   )
   args = parser.parse_args()
-  init_tracing("analyst-evals")  # spans to Langfuse when LANGFUSE_* are set (T16)
+  init_tracing(environment="evaluation")  # Langfuse traces when its keys are set (T16)
   agent = AGENT_CONFIGS.get(args.condition)
   if args.out is None:
     if args.condition == "gold":
@@ -195,6 +196,7 @@ def main() -> None:
   print(f"scored {summary.scored}, matched {summary.matched}, accuracy {summary.accuracy:.1%}")
   print(f"excluded (unstable gold) {summary.excluded}, resumed from file {summary.resumed}")
   print(f"records: {args.out}")
+  flush_traces()  # a short-lived process: send queued traces before exiting
 
   # Held-out ids are never listed: their failures stay unread until the final run (T19).
   tuning = set(load_split().tuning)
